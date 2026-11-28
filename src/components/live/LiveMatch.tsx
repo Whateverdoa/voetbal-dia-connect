@@ -231,6 +231,27 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
               opponent={match.opponent}
             />
           </div>
+
+          {(canCoach || canReferee) && (
+            <nav aria-label="Wedstrijd bedienen" className="mt-3 flex flex-wrap gap-2">
+              {canCoach && (
+                <Link
+                  href={`/coach/match/${match.id}`}
+                  className="inline-flex min-h-11 items-center rounded-lg bg-white/15 px-3 text-sm font-medium hover:bg-white/25"
+                >
+                  Naar coachweergave
+                </Link>
+              )}
+              {canReferee && (
+                <Link
+                  href={`/scheidsrechter/match/${match.id}?code=${encodeURIComponent(code)}`}
+                  className="inline-flex min-h-11 items-center rounded-lg bg-white/15 px-3 text-sm font-medium hover:bg-white/25"
+                >
+                  Naar scheidsrechterweergave
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
       </header>
 
@@ -311,30 +332,10 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
               Alle teams
             </Link>
           </div>
-          {(canCoach || canReferee || canAdmin) && (
-            <div className="flex items-center justify-center gap-3 flex-wrap pt-1">
-              {canCoach && (
-                <Link
-                  href={`/coach/match/${match.id}`}
-                  className="text-dia-black hover:underline"
-                >
-                  Naar coachweergave
-                </Link>
-              )}
-              {canReferee && (
-                <Link
-                  href={`/scheidsrechter/match/${match.id}?code=${encodeURIComponent(code)}`}
-                  className="text-dia-black hover:underline"
-                >
-                  Naar scheidsrechterweergave
-                </Link>
-              )}
-              {canAdmin && (
-                <Link href="/admin" className="text-dia-black hover:underline">
-                  Naar admin
-                </Link>
-              )}
-            </div>
+          {canAdmin && (
+            <Link href="/admin" className="inline-flex min-h-11 items-center text-dia-black hover:underline">
+              Naar admin
+            </Link>
           )}
         </div>
       </div>

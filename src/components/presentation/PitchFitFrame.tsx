@@ -20,6 +20,7 @@ interface PitchFitFrameProps {
   fill?: boolean;
   /** Allow children to paint outside the box (e.g. 3D-lifted half-pitch cards). */
   allowOverflow?: boolean;
+  disableTouchScroll?: boolean;
   pitchRef?: Ref<HTMLDivElement>;
   onWidth?: (width: number) => void;
   children: ReactNode;
@@ -31,6 +32,7 @@ export function PitchFitFrame({
   aspectH,
   fill = false,
   allowOverflow = false,
+  disableTouchScroll = false,
   pitchRef,
   onWidth,
   children,
@@ -38,6 +40,7 @@ export function PitchFitFrame({
   const overflowClass = allowOverflow ? "overflow-visible" : "overflow-hidden";
   const frameStyle = allowOverflow ? HALF_PITCH_FRAME_STYLE : PITCH_STYLE;
   const borderClass = allowOverflow ? "border-0" : "border-2";
+  const touchClass = disableTouchScroll ? "touch-none" : "touch-auto";
   const hostRef = useRef<HTMLDivElement>(null);
   const onWidthRef = useRef(onWidth);
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -66,7 +69,7 @@ export function PitchFitFrame({
       <div className="w-full max-w-full overflow-x-clip flex justify-center">
         <div
           ref={pitchRef}
-          className={`relative w-full max-w-4xl touch-none ${overflowClass} ${borderClass} rounded-md shadow-2xl`}
+          className={`relative w-full max-w-4xl ${touchClass} ${overflowClass} ${borderClass} rounded-md shadow-2xl`}
           style={{ ...frameStyle, aspectRatio: `${aspectW} / ${aspectH}` }}
         >
           {children}
@@ -82,7 +85,7 @@ export function PitchFitFrame({
     >
       <div
         ref={pitchRef}
-        className={`relative touch-none ${overflowClass} ${borderClass} rounded-md shadow-2xl`}
+        className={`relative ${touchClass} ${overflowClass} ${borderClass} rounded-md shadow-2xl`}
         style={{
           ...frameStyle,
           aspectRatio: `${aspectW} / ${aspectH}`,

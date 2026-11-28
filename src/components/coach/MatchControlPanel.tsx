@@ -121,9 +121,12 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
             </Link>
             <Link
               href={`/live/${match.publicCode}`}
+              target="_blank"
+              rel="noopener"
+              aria-label="Openbare livepagina (opent in een nieuw tabblad)"
               className="text-sm opacity-80 hover:opacity-100 min-h-[44px] px-2 flex items-center"
             >
-              Live view
+              Openbare livepagina
             </Link>
             {isPc ? (
               <Link

@@ -130,7 +130,13 @@ export function TacticPitch({
         ) : null}
       </div>
       <div className="flex-1 min-h-0">
-        <PitchFitFrame aspectW={cfg.w} aspectH={cfg.h} fill pitchRef={pitchRef}>
+        <PitchFitFrame
+          aspectW={cfg.w}
+          aspectH={cfg.h}
+          fill
+          disableTouchScroll={canEdit}
+          pitchRef={pitchRef}
+        >
           <FieldLines cfg={cfg} />
           {onField.map((token) => (
             <TacticToken

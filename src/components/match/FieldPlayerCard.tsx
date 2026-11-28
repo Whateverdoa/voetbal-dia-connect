@@ -62,6 +62,13 @@ export function FieldPlayerCard({
   const sz = useCardSize(sizeMode);
   const rc = getRoleColor(position);
   const posLabel = getRoleLabel(position);
+  const isCompact = sizeMode === "compact";
+  const cardWidth = isCompact ? `clamp(30px, 12cqw, ${sz.card}px)` : sz.card;
+  const avatarSize = isCompact ? `clamp(12px, 4cqw, ${sz.avatar}px)` : sz.avatar;
+  const edgeInset = `calc(${cardWidth} / 2 + 1px)`;
+  const left = isCompact
+    ? `clamp(${edgeInset}, ${x}%, calc(100% - ${edgeInset}))`
+    : `${x}%`;
   const scale = isSelected ? 1.08 : 1;
   const emptyTransform = extraTransform
     ? `translate(-50%, -50%) ${extraTransform}`
@@ -79,10 +86,10 @@ export function FieldPlayerCard({
         onClick={onClick}
         className="absolute flex items-center justify-center cursor-pointer rounded-xl border"
         style={{
-          left: `${x}%`,
+          left,
           top: `${y}%`,
-          width: sz.card,
-          height: sz.card,
+          width: cardWidth,
+          height: cardWidth,
           transform: emptyTransform,
           ...preserve3d,
           background: "rgba(255,255,255,0.06)",
@@ -101,6 +108,7 @@ export function FieldPlayerCard({
     nameDisplay === "full" ? name.trim() : firstNameOf(name);
   const displayNumber = number != null ? String(number) : "?";
   const isPresentation = sizeMode === "presentation";
+  const showNaturalCase = isCompact || nameDisplay === "full";
 
   return (
     <div
@@ -118,7 +126,7 @@ export function FieldPlayerCard({
       onClick={onClick}
       className="absolute flex flex-col items-center cursor-pointer"
       style={{
-        left: `${x}%`,
+        left,
         top: `${y}%`,
         transform: cardTransform,
         ...preserve3d,
@@ -129,22 +137,24 @@ export function FieldPlayerCard({
       }}
     >
       <div
-        className="relative flex flex-col items-center rounded-xl overflow-hidden"
+        className={`relative flex flex-col items-center overflow-hidden ${isCompact ? "rounded-md" : "rounded-xl"}`}
         style={{
-          width: sz.card,
+          width: cardWidth,
           background: isSelected
             ? "linear-gradient(135deg, rgba(250,204,21,0.3), rgba(250,204,21,0.1))"
             : "linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95))",
           border: isSelected
             ? "2px solid rgba(250,204,21,0.8)"
             : "1px solid rgba(255,255,255,0.1)",
-          boxShadow: isSelected
-            ? "0 0 24px rgba(250,204,21,0.4), 0 8px 32px rgba(0,0,0,0.5)"
-            : "0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)",
-          backdropFilter: "blur(16px)",
+          boxShadow: isCompact
+            ? "0 2px 5px rgba(0,0,0,0.3)"
+            : isSelected
+              ? "0 0 24px rgba(250,204,21,0.4), 0 8px 32px rgba(0,0,0,0.5)"
+              : "0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)",
+          backdropFilter: isCompact ? undefined : "blur(16px)",
         }}
       >
-        <div className="absolute top-1 left-1" style={{ lineHeight: 1 }}>
+        <div className={isCompact ? "absolute top-0.5 left-0.5" : "absolute top-1 left-1"} style={{ lineHeight: 1 }}>
           <span
             className="font-bold uppercase"
             style={{ color: rc.bg, fontSize: sz.posFont, letterSpacing: "0.05em" }}
@@ -153,7 +163,7 @@ export function FieldPlayerCard({
           </span>
         </div>
 
-        <div className="absolute top-1 right-1 flex items-start gap-0.5">
+        <div className={`absolute flex items-start gap-0.5 ${isCompact ? "top-0.5 right-0.5 leading-none" : "top-1 right-1"}`}>
           {disciplineBadge ? (
             <DisciplineCardMark badge={disciplineBadge} size="md" />
           ) : null}
@@ -162,12 +172,12 @@ export function FieldPlayerCard({
           </span>
         </div>
 
-        <div className="relative mt-3 mb-0.5">
+        <div className={`relative mb-0.5 ${isCompact ? "mt-2.5" : "mt-3"}`}>
           <div
             className="relative rounded-full flex items-center justify-center overflow-hidden"
             style={{
-              width: sz.avatar,
-              height: sz.avatar,
+              width: avatarSize,
+              height: avatarSize,
               background: `linear-gradient(135deg, ${rc.bg}40, ${rc.bg}15)`,
               border: isPresentation
                 ? "2px solid #FFE713"
@@ -197,14 +207,15 @@ export function FieldPlayerCard({
           ) : null}
         </div>
 
-        <div className="w-full py-1 px-0.5 text-center" style={{ background: rc.bg }}>
+        <div className={`w-full px-0.5 text-center ${isCompact ? "py-px" : "py-1"}`} style={{ background: rc.bg }}>
           <span
-            className="font-bold leading-tight block"
+            className={`block font-bold leading-tight ${isCompact ? "truncate" : ""}`}
+            title={isCompact ? fieldLabel : undefined}
             style={{
               color: rc.text,
               fontSize: nameDisplay === "full" ? Math.max(9, sz.nameFont - 2) : sz.nameFont,
-              letterSpacing: nameDisplay === "full" ? "0.02em" : "0.08em",
-              textTransform: nameDisplay === "full" ? "none" : "uppercase",
+              letterSpacing: showNaturalCase ? "0.02em" : "0.08em",
+              textTransform: showNaturalCase ? "none" : "uppercase",
             }}
           >
             {fieldLabel}

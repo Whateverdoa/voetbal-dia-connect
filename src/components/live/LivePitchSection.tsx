@@ -29,7 +29,7 @@ export function LivePitchSection({
   }));
 
   return (
-    <section className="bg-white rounded-xl shadow-sm p-4 space-y-3">
+    <section className="@container bg-white rounded-xl shadow-sm p-4 space-y-3">
       <h2 className="font-semibold flex items-center gap-2">
         <span>⚽</span> Veld · {teamName}
       </h2>
@@ -37,6 +37,7 @@ export function LivePitchSection({
         players={players}
         formationId={formationId}
         resolvedFormation={formation}
+        sizeMode="compact"
       />
     </section>
   );

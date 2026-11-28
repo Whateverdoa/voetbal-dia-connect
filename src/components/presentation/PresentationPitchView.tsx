@@ -37,6 +37,7 @@ interface PresentationPitchViewProps {
   orientation?: PitchOrientation;
   /** Full pitch or own-half perspective (FC26 style). */
   pitchLayout?: PitchLayout;
+  sizeMode?: CardSizeMode;
   selectedPlayerId?: string | null;
   canEdit?: boolean;
   onPlayerClick?: (playerId: string) => void;
@@ -51,6 +52,7 @@ export function PresentationPitchView({
   fill = false,
   orientation = "portrait",
   pitchLayout = "full",
+  sizeMode: sizeModeProp,
   selectedPlayerId = null,
   canEdit = false,
   onPlayerClick,
@@ -77,6 +79,7 @@ export function PresentationPitchView({
         formation={formation}
         cfg={cfg}
         fill={fill}
+        sizeMode={sizeModeProp}
         selectedPlayerId={selectedPlayerId}
         canEdit={canEdit}
         onPlayerClick={onPlayerClick}
@@ -88,8 +91,8 @@ export function PresentationPitchView({
   // is, so a landscape pitch on a small panel keeps the smaller cards.
   const shortSide =
     orientation === "landscape" ? (pitchWidth * cfg.w) / cfg.h : pitchWidth;
-  const sizeMode: CardSizeMode =
-    fill && shortSide > 0 && shortSide < 720 ? "auto" : "presentation";
+  const sizeMode = sizeModeProp ??
+    (fill && shortSide > 0 && shortSide < 720 ? "auto" : "presentation");
 
   const onField = players.filter((p) => p.onField);
   const playerInSlot = (slotId: number) =>

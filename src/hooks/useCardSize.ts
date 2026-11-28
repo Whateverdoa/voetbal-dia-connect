@@ -38,6 +38,16 @@ export const TABLET: CardSize = {
   posFont: 10,
 };
 
+/** Public pitches stay narrow even on desktop. */
+const COMPACT: CardSize = {
+  card: 52,
+  avatar: 18,
+  icon: 10,
+  nameFont: 10,
+  numFont: 11,
+  posFont: 8,
+};
+
 /** TV / beamer presentation (~140px cards). */
 export const PRESENTATION: CardSize = {
   card: 140,
@@ -51,7 +61,7 @@ export const PRESENTATION: CardSize = {
 /** Compact when the shorter side is phone-sized (covers portrait + landscape). */
 const COMPACT_MAX_SHORT_SIDE = 520;
 
-export type CardSizeMode = "auto" | "presentation";
+export type CardSizeMode = "auto" | "compact" | "presentation";
 
 function isCompactViewport(): boolean {
   if (typeof window === "undefined") return true;
@@ -62,7 +72,7 @@ export function useCardSize(mode: CardSizeMode = "auto"): CardSize {
   const [compact, setCompact] = useState(true);
 
   useEffect(() => {
-    if (mode === "presentation") return;
+    if (mode !== "auto") return;
 
     const update = () => setCompact(isCompactViewport());
     update();
@@ -76,5 +86,6 @@ export function useCardSize(mode: CardSizeMode = "auto"): CardSize {
   }, [mode]);
 
   if (mode === "presentation") return PRESENTATION;
+  if (mode === "compact") return COMPACT;
   return compact ? PHONE : TABLET;
 }

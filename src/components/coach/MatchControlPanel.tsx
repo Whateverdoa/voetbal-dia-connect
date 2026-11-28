@@ -3,7 +3,8 @@
 import { ResetStartingLineup } from "@/components/match/ResetStartingLineup";
 
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
+import { useConvexConnectionState } from "convex/react";
 import {
   ScoreDisplay,
   MatchControls,
@@ -43,37 +44,29 @@ interface MatchControlPanelProps {
   match: Match;
 }
 
+function CoachConnectionStatus() {
+  const { isWebSocketConnected } = useConvexConnectionState();
+  if (isWebSocketConnected) return null;
+
+  return (
+    <span role="status" className="flex items-center gap-1 text-xs bg-red-500/80 px-2 py-1 rounded-full">
+      <span aria-hidden="true" className="w-2 h-2 bg-white rounded-full" />
+      Verbinding herstellen…
+    </span>
+  );
+}
+
 export function MatchControlPanel({ match }: MatchControlPanelProps) {
   const [showGoalModal, setShowGoalModal] = useState(false);
   const [showSubModal, setShowSubModal] = useState(false);
   const [showCardModal, setShowCardModal] = useState(false);
   const [activeTab, setActiveTab] = useState<ViewTab>("opstelling");
   const [lineupView, setLineupView] = useState<LineupView>("lijst");
-  const [isConnected, setIsConnected] = useState(true);
-  const lastUpdateRef = useRef(0);
   const seasonMinutesByPlayerId = useSeasonMinutesMap(match.teamId);
   const [showCardMinutes, setShowCardMinutes] = useShowCardMinutes();
   const cardMinutes = showCardMinutes ? seasonMinutesByPlayerId : undefined;
   const surface = useDeviceSurface();
   const isPc = surface === "pc";
-
-  useEffect(() => {
-    lastUpdateRef.current = Date.now();
-    const reconnectTimer = window.setTimeout(() => {
-      setIsConnected(true);
-    }, 0);
-    return () => window.clearTimeout(reconnectTimer);
-  }, [match]);
-
-  useEffect(() => {
-    if (match.status !== "live") return;
-    const interval = setInterval(() => {
-      if (Date.now() - lastUpdateRef.current > 30000) {
-        setIsConnected(false);
-      }
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [match.status]);
 
   const playersOnField = match.players.filter((p) => p.onField);
   const playersOnBench = match.players.filter(
@@ -143,12 +136,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            {!isConnected && (
-              <span className="flex items-center gap-1 text-xs bg-red-500/80 px-2 py-1 rounded-full">
-                <span className="w-2 h-2 bg-white rounded-full" />
-                Verbinding verbroken
-              </span>
-            )}
+            <CoachConnectionStatus />
             <span className="text-xs opacity-60">Coach modus</span>
           </div>
         </div>

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { getAssignmentDateKey, getAssignmentDateLabel } from "@/lib/admin/assignmentBoard";
@@ -10,8 +10,7 @@ const mockUseMutation = vi.mocked(useMutation);
 
 const matchDayOne = new Date(2026, 2, 14, 10, 0).getTime();
 const matchDayTwo = new Date(2026, 2, 21, 11, 30).getTime();
-const matchDayOneLabel = getAssignmentDateLabel(matchDayOne);
-const matchDayTwoLabel = getAssignmentDateLabel(matchDayTwo);
+const sameWeekSunday = new Date(2026, 2, 15, 14, 0).getTime();
 
 const boardMatches = [
   {
@@ -32,7 +31,7 @@ const boardMatches = [
     coachName: "Coach A",
     refereeName: null,
     dateKey: getAssignmentDateKey(matchDayOne),
-    dateLabel: matchDayOneLabel,
+    dateLabel: getAssignmentDateLabel(matchDayOne),
     matchQualificationTags: ["JO11", "8v8"],
     refereeQualificationTags: [],
     qualificationState: "onbekend",
@@ -56,7 +55,7 @@ const boardMatches = [
     refereeName: "Ref A",
     refereeId: "ref-1",
     dateKey: getAssignmentDateKey(matchDayOne),
-    dateLabel: matchDayOneLabel,
+    dateLabel: getAssignmentDateLabel(matchDayOne),
     matchQualificationTags: ["JO11", "8v8"],
     refereeQualificationTags: ["JO11", "8v8"],
     qualificationState: "geschikt",
@@ -79,7 +78,7 @@ const boardMatches = [
     coachName: "Coach B",
     refereeName: null,
     dateKey: getAssignmentDateKey(matchDayTwo),
-    dateLabel: matchDayTwoLabel,
+    dateLabel: getAssignmentDateLabel(matchDayTwo),
     matchQualificationTags: ["JO12", "8v8"],
     refereeQualificationTags: [],
     qualificationState: "onbekend",
@@ -102,8 +101,31 @@ const boardMatches = [
     coachName: "Coach C",
     refereeName: null,
     dateKey: getAssignmentDateKey(matchDayOne),
-    dateLabel: matchDayOneLabel,
+    dateLabel: getAssignmentDateLabel(matchDayOne),
     matchQualificationTags: ["JO13", "11v11"],
+    refereeQualificationTags: [],
+    qualificationState: "onbekend",
+  },
+  {
+    _id: "match-5",
+    clubId: "club-dia",
+    clubName: "vv DIA",
+    teamId: "team-4",
+    teamName: "VR1",
+    opponent: "Bavel",
+    isHome: true,
+    status: "scheduled",
+    publicCode: "EEE555",
+    scheduledAt: sameWeekSunday,
+    currentQuarter: 1,
+    quarterCount: 2,
+    homeScore: 0,
+    awayScore: 0,
+    coachName: "Coach D",
+    refereeName: null,
+    dateKey: getAssignmentDateKey(sameWeekSunday),
+    dateLabel: getAssignmentDateLabel(sameWeekSunday),
+    matchQualificationTags: ["11v11"],
     refereeQualificationTags: [],
     qualificationState: "onbekend",
   },
@@ -123,6 +145,7 @@ describe("AssignmentBoard", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(Date, "now").mockReturnValue(matchDayOne);
 
     mockUseQuery.mockImplementation((...args) => {
       const [query] = args;
@@ -151,39 +174,41 @@ describe("AssignmentBoard", () => {
     mockCreateMatch.mockResolvedValue({ publicCode: "NEW111" });
   });
 
-  it("starts from club and speeldag, and defaults to all matches", async () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows this week's home and away matches across all playdays with a direct assignment action", () => {
     render(<AssignmentBoard />);
 
-    fireEvent.change(screen.getByDisplayValue("Huidige speelweek"), {
-      target: { value: "alles" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /vv DIA/ }));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(matchDayOneLabel) }));
-
-    expect(screen.getByText("JO11-1 vs SCO")).toBeInTheDocument();
-    expect(screen.getByText("JO11-1 @ Gilze")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Toewijzen JO11-1 vs SCO" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open JO11-1 @ Gilze" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Toewijzen VR1 vs Bavel" })).toBeVisible();
+    expect(screen.queryByText("JO12-1 vs Baronie")).not.toBeInTheDocument();
     expect(screen.queryByText("JO13-1 vs TSC")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByDisplayValue("Alle wedstrijden"), {
-      target: { value: "thuis" },
-    });
-
+    fireEvent.click(screen.getByRole("button", { name: "Zonder scheidsrechter (2)" }));
     expect(screen.queryByText("JO11-1 @ Gilze")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Alle" }));
+    fireEvent.click(screen.getByText("Filters", { exact: true }));
+    fireEvent.change(screen.getByLabelText("Locatie"), { target: { value: "thuis" } });
+    expect(screen.queryByText("JO11-1 @ Gilze")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Speeldag"), { target: { value: getAssignmentDateKey(sameWeekSunday) } });
+    expect(screen.queryByText("JO11-1 vs SCO")).not.toBeInTheDocument();
+    expect(screen.getByText("VR1 vs Bavel")).toBeVisible();
   });
 
-  it("filters by club, speeldag and search term, then opens the side panel", async () => {
+  it("switches clubs and weeks, searches, then opens the assignment panel", async () => {
     render(<AssignmentBoard />);
 
-    fireEvent.change(screen.getByDisplayValue("Huidige speelweek"), {
-      target: { value: "alles" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /vv DIA/ }));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(matchDayTwoLabel) }));
-    fireEvent.change(screen.getByPlaceholderText(/Zoek op club/i), {
+    fireEvent.change(screen.getByLabelText("Club"), { target: { value: "club-other" } });
+    expect(screen.getByText("JO13-1 vs TSC")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Club"), { target: { value: "club-dia" } });
+    fireEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    expect(screen.queryByText("JO11-1 vs SCO")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Zoek wedstrijd" }), {
       target: { value: "Baronie" },
     });
 
-    fireEvent.click(screen.getByText("JO12-1 vs Baronie"));
+    fireEvent.click(screen.getByRole("button", { name: "Toewijzen JO12-1 vs Baronie" }));
 
     expect(await screen.findByText("Wedstrijdpaneel")).toBeInTheDocument();
     expect(screen.getByText("Toewijzing")).toBeInTheDocument();
@@ -192,12 +217,8 @@ describe("AssignmentBoard", () => {
   it("saves a new referee assignment and can reset pending field changes", async () => {
     render(<AssignmentBoard />);
 
-    fireEvent.change(screen.getByDisplayValue("Huidige speelweek"), {
-      target: { value: "alles" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /vv DIA/ }));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(matchDayTwoLabel) }));
-    fireEvent.click(screen.getByText("JO12-1 vs Baronie"));
+    fireEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toewijzen JO12-1 vs Baronie" }));
 
     const opponentInput = await screen.findByDisplayValue("Baronie");
     fireEvent.change(opponentInput, { target: { value: "Baronie JO12-2" } });
@@ -213,6 +234,8 @@ describe("AssignmentBoard", () => {
         })
       );
     });
+
+    expect(within(screen.getByRole("dialog")).getByRole("status")).toHaveTextContent("Wedstrijd bijgewerkt");
 
     fireEvent.change(screen.getByDisplayValue("Baronie JO12-2"), {
       target: { value: "Test wijziging" },

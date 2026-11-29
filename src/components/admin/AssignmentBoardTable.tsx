@@ -1,40 +1,27 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, ChevronRight } from "lucide-react";
-import { formatMatchDate } from "@/types/publicMatch";
+import { TeamLogo } from "@/components/TeamLogo";
+import { isAssignmentOpen } from "@/lib/admin/assignmentBoard";
+import { formatMatchTimeNl } from "@/lib/dateUtils";
 import type { AssignmentBoardMatch } from "./types";
-import { MatchVersusLogos } from "@/components/MatchVersusLogos";
 
 const statusBadges: Record<
-  AssignmentBoardMatch["status"],
+  AssignmentBoardMatch["status"] | "cancelled",
   { label: string; className: string }
 > = {
-  scheduled: { label: "Gepland", className: "bg-blue-100 text-blue-700" },
-  lineup: { label: "Opstelling", className: "bg-sky-100 text-sky-700" },
-  live: { label: "LIVE", className: "bg-dia-green-light text-dia-black" },
-  halftime: { label: "Rust", className: "bg-amber-100 text-amber-700" },
-  finished: { label: "Afgelopen", className: "bg-slate-200 text-slate-700" },
-};
-
-const qualificationBadges = {
-  geschikt: "bg-dia-green-light text-dia-black",
-  mogelijk: "bg-amber-100 text-amber-700",
-  onbekend: "bg-slate-200 text-slate-600",
+  scheduled: { label: "Gepland", className: "bg-slate-100 text-slate-700" },
+  lineup: { label: "Opstelling", className: "bg-sky-100 text-sky-800" },
+  live: { label: "Live", className: "bg-dia-green-light text-dia-black" },
+  halftime: { label: "Rust", className: "bg-amber-100 text-amber-800" },
+  finished: { label: "Afgelopen", className: "bg-slate-100 text-slate-700" },
+  cancelled: { label: "Afgelast", className: "bg-red-100 text-red-800" },
 };
 
 function getMatchLabel(match: AssignmentBoardMatch) {
   return match.isHome
     ? `${match.teamName} vs ${match.opponent}`
     : `${match.teamName} @ ${match.opponent}`;
-}
-
-function getScoreLabel(match: AssignmentBoardMatch) {
-  if (match.status === "scheduled") {
-    return "-";
-  }
-
-  return `${match.homeScore} - ${match.awayScore}`;
 }
 
 export function AssignmentBoardTable({
@@ -48,120 +35,83 @@ export function AssignmentBoardTable({
 }) {
   if (matches.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-slate-300 bg-white/80 px-6 py-14 text-center shadow-sm">
-        <p className="text-sm font-medium text-slate-500">Geen wedstrijden in deze selectie.</p>
-        <p className="mt-2 text-sm text-slate-400">
-          Pas je filters aan of maak een nieuwe wedstrijd aan.
-        </p>
+      <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
+        Geen wedstrijden in deze selectie. Pas de filters aan of maak een nieuwe wedstrijd aan.
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.08)]">
-      <div className="overflow-x-auto">
-        <table className="min-w-[1040px] w-full border-separate border-spacing-0 text-left text-sm text-slate-700">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-[0.18em] text-slate-500">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Datum/tijd</th>
-              <th className="px-4 py-3 font-semibold">Wedstrijd</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Coach</th>
-              <th className="px-4 py-3 font-semibold">Scheidsrechter</th>
-              <th className="px-4 py-3 font-semibold">Kwalificatie</th>
-              <th className="px-4 py-3 font-semibold">Code</th>
-              <th className="px-4 py-3 font-semibold text-right">Score</th>
-              <th className="px-4 py-3 font-semibold" aria-hidden="true" />
-            </tr>
-          </thead>
-          <tbody>
-            {matches.map((match) => {
-              const badge = statusBadges[match.status];
-              const isSelected = match._id === selectedMatchId;
-              const refereeMissing = !match.refereeName;
+    <ul aria-label="Wedstrijden" className="min-w-0 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+      {matches.map((match) => {
+        const isSelected = match._id === selectedMatchId;
+        const isAssigned = Boolean(match.refereeId || match.refereeName);
+        const isOpen = isAssignmentOpen(match);
+        const actionLabel = isOpen ? "Toewijzen" : "Open";
+        const matchLabel = getMatchLabel(match);
+        const isCancelled = match.cancelledAt !== undefined;
+        const badge = statusBadges[isCancelled ? "cancelled" : match.status];
+        const showScore = !isCancelled && (
+          match.status === "live" || match.status === "halftime" || match.status === "finished"
+        );
+        const venue = [match.isHome ? "Thuis" : "Uit", match.venueField?.trim()].filter(Boolean).join(" · ");
+        const kickoffId = `assignment-kickoff-${match._id}`;
+        const detailsId = `assignment-details-${match._id}`;
 
-              return (
-                <tr
-                  key={match._id}
-                  className={clsx(
-                    "cursor-pointer transition-colors hover:bg-dia-green-light/70",
-                    isSelected && "bg-dia-green-light/80"
+        return (
+          <li key={match._id} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => onSelect(match._id)}
+              aria-label={`${actionLabel} ${matchLabel}`}
+              aria-describedby={`${kickoffId} ${detailsId}`}
+              aria-expanded={isSelected}
+              aria-haspopup="dialog"
+              className={clsx(
+                "grid min-h-16 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2.5 py-2 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dia-green sm:gap-x-4 sm:px-4",
+                isSelected && "bg-dia-green-light/70 hover:bg-dia-green-light/70",
+              )}
+            >
+              <span className="grid min-w-0 gap-y-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-center md:gap-x-5">
+                <span className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                  <span id={kickoffId} className="shrink-0 text-xs font-semibold tabular-nums text-slate-700 sm:text-sm">
+                    {match.scheduledAt === undefined ? "Ongepland" : formatMatchTimeNl(match.scheduledAt)}
+                  </span>
+                  <span className="hidden shrink-0 sm:inline-flex">
+                    <TeamLogo logoUrl={match.opponentLogoUrl} teamName={match.opponent} size="sm" />
+                  </span>
+                  <span className="min-w-0 wrap-anywhere text-sm font-semibold leading-snug text-slate-900">
+                    {matchLabel}
+                  </span>
+                </span>
+
+                <span id={detailsId} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-snug text-slate-600">
+                  <span className="min-w-0 wrap-anywhere">{venue}</span>
+                  <span className={clsx("rounded-md px-1.5 py-0.5 font-medium", badge.className)}>
+                    {badge.label}
+                  </span>
+                  {showScore && (
+                    <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                      {match.homeScore}–{match.awayScore}
+                    </span>
                   )}
-                  onClick={() => onSelect(match._id)}
-                  aria-selected={isSelected}
-                >
-                  <td className="border-t border-slate-100 px-4 py-3 whitespace-nowrap text-slate-500">
-                    {match.scheduledAt ? formatMatchDate(match.scheduledAt) : "Ongepland"}
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3">
-                    <div className="mb-2 flex justify-start">
-                      <MatchVersusLogos
-                        isHome={match.isHome}
-                        teamName={match.teamName}
-                        opponent={match.opponent}
-                        teamLogoUrl={match.teamLogoUrl}
-                        clubLogoUrl={match.clubLogoUrl}
-                        opponentLogoUrl={match.opponentLogoUrl}
-                        size="sm"
-                      />
-                    </div>
-                    <div className="font-semibold text-slate-900">{getMatchLabel(match)}</div>
-                    <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500">
-                      {match.matchQualificationTags.map((tag) => (
-                        <span
-                          key={`${match._id}-${tag}`}
-                          className="rounded-full bg-slate-100 px-2 py-0.5"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3">
-                    <span className={clsx("rounded-full px-2.5 py-1 text-xs font-semibold", badge.className)}>
-                      {badge.label}
-                    </span>
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3 text-slate-600">
-                    {match.coachName ?? "Nog geen coach"}
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3">
-                    {refereeMissing ? (
-                      <span className="inline-flex items-center gap-1 text-amber-700">
-                        <AlertTriangle size={14} />
-                        Nog niet toegewezen
-                      </span>
-                    ) : (
-                      <span className="text-slate-700">{match.refereeName}</span>
-                    )}
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3">
-                    <span
-                      className={clsx(
-                        "rounded-full px-2.5 py-1 text-xs font-semibold",
-                        qualificationBadges[match.qualificationState]
-                      )}
-                    >
-                      {match.qualificationState}
-                    </span>
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3">
-                    <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600">
-                      {match.publicCode}
-                    </span>
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
-                    {getScoreLabel(match)}
-                  </td>
-                  <td className="border-t border-slate-100 px-4 py-3 text-right text-slate-400">
-                    <ChevronRight size={16} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  <span className={clsx("min-w-0 wrap-anywhere font-medium", isAssigned ? "text-slate-700" : "text-amber-800")}>
+                    <span className="sr-only">Scheidsrechter </span>
+                    {match.refereeName ?? (isAssigned ? "Toegewezen" : "Onbezet")}
+                  </span>
+                </span>
+              </span>
+
+              <span className={clsx(
+                "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold sm:px-3 sm:text-sm",
+                isOpen ? "border-dia-green bg-dia-green-light text-dia-green-dark" : "border-slate-200 bg-white text-slate-700",
+              )}>
+                {actionLabel}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

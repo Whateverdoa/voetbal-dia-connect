@@ -20,6 +20,7 @@ import { TimelineSection } from "./TimelineSection";
 import { TeamLinksSection } from "./TeamLinksSection";
 import type { MatchData, MatchEvent, LineupPlayer } from "./types";
 import { hasRole, parseRolesFromMetadata } from "@/lib/auth/roles";
+import { PublicRefereeLabel } from "@/components/PublicRefereeLabel";
 import { TeamLogo } from "@/components/TeamLogo";
 import { resolveLogoUrl } from "@/lib/logos";
 import { formatMatchDateNl, formatMatchTimeNl } from "@/lib/dateUtils";
@@ -262,29 +263,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           <SoundToggle />
         </div>
 
-        {match.refereeAssigned === true && (
-          <p className="text-center text-xs text-gray-500 px-1">
-            {match.refereePublicName ? (
-              <>
-                Scheidsrechter:{" "}
-                <span className="font-semibold text-gray-800">{match.refereePublicName}</span>
-                <span className="block mt-1 font-normal text-gray-500">
-                  (Naam zichtbaar omdat deze persoon dat zo wil.)
-                </span>
-              </>
-            ) : (
-              <>
-                Scheidsrechter toegewezen voor klok en score. Op dit scherm zie je geen naam, tenzij
-                diegene dat zelf wil — dat kan de club dan in Admin aanzetten.
-              </>
-            )}
-          </p>
-        )}
-        {match.refereeAssigned === false && (
-          <p className="text-center text-xs text-amber-700/90 px-1">
-            Nog geen scheidsrechter toegewezen voor deze wedstrijd.
-          </p>
-        )}
+        <PublicRefereeLabel match={match} className="block px-1 text-center text-xs text-gray-500" />
 
         {/* Lineup section */}
         {match.showLineup && match.lineup && (

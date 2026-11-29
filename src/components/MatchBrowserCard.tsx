@@ -4,6 +4,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import type { PublicMatch } from "@/types/publicMatch";
 import { formatMatchDate } from "@/types/publicMatch";
+import { PublicRefereeLabel } from "@/components/PublicRefereeLabel";
 import { TeamLogo } from "@/components/TeamLogo";
 import { resolveLogoUrl } from "@/lib/logos";
 import {
@@ -95,22 +96,7 @@ export function MatchBrowserCard({ match, now = Date.now() }: Props) {
           {match.isHome && match.venueField ? (
             <span className="text-dia-black/70">{match.venueField}</span>
           ) : null}
-          {match.refereeAssigned === true && (
-            <span
-              title={
-                match.refereePublicName
-                  ? `Scheidsrechter: ${match.refereePublicName}`
-                  : "Scheidsrechter toegewezen (naam alleen als diegene dat zelf wil)"
-              }
-            >
-              {match.refereePublicName
-                ? `Scheidsrechter: ${match.refereePublicName}`
-                : "Scheidsrechter toegewezen"}
-            </span>
-          )}
-          {match.refereeAssigned === false && (
-            <span className="text-amber-700/90">Geen scheidsrechter</span>
-          )}
+          <PublicRefereeLabel match={match} />
         </div>
       </div>
     </Link>

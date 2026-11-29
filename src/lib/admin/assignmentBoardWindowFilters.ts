@@ -1,3 +1,4 @@
+import { getPlayWeekStartMs } from "@/lib/referee/playWeek";
 import type { AssignmentBoardMatchLike } from "./assignmentBoard";
 
 export type AssignmentBoardRefereeNeedFilter =
@@ -10,6 +11,7 @@ export type AssignmentBoardDateWindowFilter =
   | "drie-weekenden"
   | "alles";
 
+const dayMs = 24 * 60 * 60 * 1000;
 const liveStatuses = new Set(["live", "halftime", "lineup"]);
 
 function extractTeamAge(teamName: string) {
@@ -44,28 +46,25 @@ function getStartOfDay(timestampMs: number) {
   return date.getTime();
 }
 
-function getMonday(timestampMs: number) {
-  const date = new Date(timestampMs);
-  const day = date.getDay();
-  const delta = day === 0 ? -6 : 1 - day;
-  date.setDate(date.getDate() + delta);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
+export function getAssignmentWeekBounds(at: number) {
+  const weekStart = getPlayWeekStartMs(at);
+  // Tuesday of the following week is safely past Monday midnight across a DST change.
+  const weekEnd = getPlayWeekStartMs(weekStart + 8 * dayMs);
+  return { weekStart, weekEnd };
 }
 
 export function filterAssignmentBoardDateWindow<T extends AssignmentBoardMatchLike>(
   matches: T[],
-  windowFilter: AssignmentBoardDateWindowFilter
+  windowFilter: AssignmentBoardDateWindowFilter,
+  { at = Date.now(), includeOngoing = true }: { at?: number; includeOngoing?: boolean } = {},
 ) {
   if (windowFilter === "alles") return matches;
 
-  const now = Date.now();
-  const weekStart = getMonday(now);
-  const threeWeekendsEnd = getStartOfDay(now) + 21 * 24 * 60 * 60 * 1000;
-  const weekEnd = weekStart + 7 * 24 * 60 * 60 * 1000;
+  const { weekStart, weekEnd } = getAssignmentWeekBounds(at);
+  const threeWeekendsEnd = getStartOfDay(at) + 21 * dayMs;
 
   return matches.filter((match) => {
-    if (liveStatuses.has(match.status)) return true;
+    if (includeOngoing && liveStatuses.has(match.status)) return true;
     if (!match.scheduledAt) return false;
     if (windowFilter === "huidige-speelweek") {
       return match.scheduledAt >= weekStart && match.scheduledAt < weekEnd;

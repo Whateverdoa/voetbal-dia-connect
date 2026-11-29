@@ -7,7 +7,7 @@ import {
   getAssignmentDateTabs,
   getQualificationState,
 } from "./assignmentBoard";
-import { filterAssignmentBoardDateWindow } from "./assignmentBoardWindowFilters";
+import { filterAssignmentBoardDateWindow, getAssignmentWeekBounds } from "./assignmentBoardWindowFilters";
 
 describe("assignmentBoard helpers", () => {
   it("returns geschikt when match and referee tags overlap", () => {
@@ -120,6 +120,16 @@ describe("assignmentBoard helpers", () => {
     ]);
 
     expect(filterAssignmentBoardVenueMatches(matches, "thuis")).toHaveLength(3);
+  });
+
+  it.each([
+    ["2026-03-29T12:00:00+02:00", "2026-03-23T00:00:00+01:00", "2026-03-30T00:00:00+02:00"],
+    ["2026-10-25T12:00:00+01:00", "2026-10-19T00:00:00+02:00", "2026-10-26T00:00:00+01:00"],
+  ])("keeps Amsterdam week boundaries at midnight when the clock changes (%s)", (at, start, end) => {
+    expect(getAssignmentWeekBounds(Date.parse(at))).toEqual({
+      weekStart: Date.parse(start),
+      weekEnd: Date.parse(end),
+    });
   });
 
   it("applies the selected date window to finished matches too", () => {

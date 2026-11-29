@@ -32,6 +32,16 @@ export interface AssignmentTabItem {
   count: number;
 }
 
+export function isAssignmentOpen(match: {
+  status: string;
+  refereeName: string | null;
+  refereeId?: string;
+  cancelledAt?: number;
+}) {
+  return (match.status === "scheduled" || match.status === "lineup") &&
+    !match.refereeName && !match.refereeId && match.cancelledAt === undefined;
+}
+
 const liveStatuses = new Set(["live", "halftime", "lineup"]);
 
 export const REFEREE_QUALIFICATION_PRESETS = [

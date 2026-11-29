@@ -24,17 +24,20 @@ beforeEach(() => {
 });
 
 describe("ClaimWindowStrip", () => {
-  it("explains match-day claims for a round without a deadline", () => {
+  it("opens details and explains match-day claims for a round without a deadline", async () => {
     mocks.window = { isEffectivelyOpen: true, status: "open" };
     render(<ClaimWindowStrip onStatusMessage={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Sluit claimronde" })).not.toBeVisible();
+    await userEvent.setup().click(screen.getByText("Claimronde open"));
     expect(screen.getByText(/Geen vaste sluitdatum/)).toHaveTextContent(/wedstrijddag claimen/);
     expect(screen.getByRole("button", { name: "Sluit claimronde" })).toBeVisible();
     expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument();
   });
 
-  it("still displays an existing explicit deadline", () => {
+  it("still displays an existing explicit deadline", async () => {
     mocks.window = { isEffectivelyOpen: true, status: "open", closesAt: Date.parse("2026-09-25T20:00:00+02:00") };
     render(<ClaimWindowStrip onStatusMessage={vi.fn()} />);
+    await userEvent.setup().click(screen.getByText("Claimronde open"));
     expect(screen.getByText(/· sluit/)).toHaveTextContent("20:00");
     expect(screen.queryByText(/Geen vaste sluitdatum/)).not.toBeInTheDocument();
   });
@@ -42,6 +45,7 @@ describe("ClaimWindowStrip", () => {
   it("opens without setting a fixed deadline or requesting e-mail", async () => {
     const onStatusMessage = vi.fn();
     render(<ClaimWindowStrip onStatusMessage={onStatusMessage} />);
+    await userEvent.setup().click(screen.getAllByText("Claimronde")[0]);
     await userEvent.setup().click(screen.getByRole("button", { name: "Open claimronde" }));
     expect(mocks.open).toHaveBeenCalledWith({ weekStartMs: expect.any(Number), sendEmailNudge: false });
     expect(onStatusMessage).toHaveBeenCalledWith("Claimronde geopend.");

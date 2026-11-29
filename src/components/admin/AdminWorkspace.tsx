@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { CalendarRange, Lock, Settings2, Shield, UserCog, Users } from "lucide-react";
+import { CalendarRange, Ellipsis, Lock, Settings2, Shield, UserCog, Users } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { AssignmentBoard } from "./AssignmentBoard";
@@ -32,7 +32,8 @@ function WorkspaceToggle({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition ${
+      aria-pressed={active}
+      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-2.5 text-sm font-semibold transition sm:px-4 ${
         active
           ? "bg-dia-green text-white"
           : "bg-white text-slate-600 hover:bg-slate-100"
@@ -78,38 +79,12 @@ export function AdminWorkspace({ onLogout }: { onLogout: () => void }) {
   const firstClubId = clubs?.[0]?._id as Id<"clubs"> | null;
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(180deg,#f4f8f4_0%,#f8fafc_32%,#eef4f8_100%)]">
-      <header className="sticky top-0 z-30 border-b border-white/70 bg-white/80 backdrop-blur">
-        <div className={`flex items-center justify-between gap-4 py-4 ${ADMIN_PAGE_SHELL}`}>
-          <div>
-            <Link href="/" className="text-sm text-slate-500 transition hover:text-slate-700">
-              ← Home
-            </Link>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900">Admin werkplek</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onLogout}
-              className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
-            >
-              Uitloggen
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className={`py-6 ${ADMIN_PAGE_SHELL}`}>
-        <section className="rounded-[32px] border border-white/60 bg-white/75 p-5 shadow-[0_18px_60px_rgba(15,23,42,0.08)] backdrop-blur">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-dia-black">DIA admin</p>
-              <h2 className="mt-2 text-3xl font-semibold text-slate-900">Overzicht voor toewijzen en beheer</h2>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                Gebruik toewijzing voor wedstrijden en scheidsrechters. Beheer blijft beschikbaar voor teams, spelers, coaches en setup.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 rounded-full bg-slate-100 p-1.5">
+    <main className="min-h-dvh min-w-0 bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 py-1.5 ${ADMIN_PAGE_SHELL}`}>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="text-sm font-semibold text-slate-900">Admin</h1>
+            <nav className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5" aria-label="Adminwerkplek">
               <WorkspaceToggle
                 active={activeView === "toewijzing"}
                 label="Toewijzing"
@@ -120,11 +95,42 @@ export function AdminWorkspace({ onLogout }: { onLogout: () => void }) {
                 label="Beheer"
                 onClick={() => setActiveView("beheer")}
               />
-            </div>
+            </nav>
           </div>
-        </section>
+          <details className="relative sm:hidden">
+            <summary aria-label="Adminmenu" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg border border-slate-200 text-slate-600 [&::-webkit-details-marker]:hidden">
+              <Ellipsis size={20} aria-hidden="true" />
+            </summary>
+            <div className="absolute right-0 top-full z-40 mt-1 grid w-32 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+              <Link href="/" className="flex min-h-11 items-center rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100">
+                Home
+              </Link>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="min-h-11 rounded-md px-2.5 text-left text-sm text-slate-700 hover:bg-slate-100"
+              >
+                Uitloggen
+              </button>
+            </div>
+          </details>
+          <div className="hidden items-center gap-4 sm:flex">
+            <Link href="/" className="hidden min-h-11 items-center text-sm text-slate-600 hover:underline sm:inline-flex">
+              Home
+            </Link>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="min-h-11 text-sm font-medium text-slate-600 hover:underline"
+            >
+              Uitloggen
+            </button>
+          </div>
+        </div>
+      </header>
 
-        <div className="mt-6">
+      <div className={`min-w-0 py-3 sm:py-5 ${ADMIN_PAGE_SHELL}`}>
+        <div className="min-w-0">
           {activeView === "toewijzing" ? (
             <AssignmentBoard />
           ) : (

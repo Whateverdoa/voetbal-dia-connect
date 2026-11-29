@@ -10,6 +10,8 @@ export interface AssignmentBoardMatch {
   opponent: string;
   isHome: boolean;
   scheduledAt?: number;
+  venueField?: string;
+  cancelledAt?: number;
   status: "scheduled" | "lineup" | "live" | "halftime" | "finished";
   currentQuarter: number;
   quarterCount: number;

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import {
   buildClaimOpenWhatsApp,
@@ -117,8 +118,13 @@ export function ClaimWindowStrip({
         : "Gesloten / verlopen";
 
   return (
-    <section className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <details className="group relative ml-auto max-w-full">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 group-open:border-dia-green [&::-webkit-details-marker]:hidden">
+        {isOpen ? <span className="size-2 shrink-0 rounded-full bg-dia-green" aria-hidden="true" /> : null}
+        Claimronde{isOpen ? " open" : ""}
+        <ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="absolute right-0 top-full z-30 mt-1.5 grid max-h-[55dvh] w-[min(25rem,calc(100vw-2rem))] gap-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-dia-black">
             Claimronde
@@ -159,7 +165,7 @@ export function ClaimWindowStrip({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 sm:items-end">
+        <div className="flex min-w-0 flex-col gap-2">
           <label className="inline-flex items-center gap-2 text-sm text-slate-600">
             <input
               type="checkbox"
@@ -214,6 +220,6 @@ export function ClaimWindowStrip({
           </div>
         </div>
       </div>
-    </section>
+    </details>
   );
 }

@@ -60,6 +60,19 @@ describe("PresentationPitchView", () => {
     expect(cardAt("p7").style.top).toBe("20%");
   });
 
+  it("allows swipes that start on the read-only field to scroll the page", () => {
+    const { container } = render(
+      <PresentationPitchView
+        players={players}
+        formationId={undefined}
+        resolvedFormation={formation}
+      />,
+    );
+
+    expect(pitchBox(container)).toHaveClass("touch-auto");
+    expect(pitchBox(container)).not.toHaveClass("touch-none");
+  });
+
   it("turns the pitch a quarter turn in landscape", () => {
     const { container } = render(
       <PresentationPitchView

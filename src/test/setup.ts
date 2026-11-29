@@ -16,7 +16,16 @@ vi.mock('convex/react', () => ({
   useConvex: vi.fn(() => ({ query: vi.fn() })),
   useMutation: vi.fn(() => vi.fn()),
   useAction: vi.fn(() => vi.fn()),
-  useConvexConnectionState: vi.fn(() => 'connected'),
+  useConvexConnectionState: vi.fn(() => ({
+    hasInflightRequests: false,
+    isWebSocketConnected: true,
+    timeOfOldestInflightRequest: null,
+    hasEverConnected: true,
+    connectionCount: 1,
+    connectionRetries: 0,
+    inflightMutations: 0,
+    inflightActions: 0,
+  })),
   ConvexProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 

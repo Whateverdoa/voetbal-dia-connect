@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { formatElapsed } from "./MatchClock";
+import { useEffect, useRef } from "react";
+import { formatElapsed } from "@/lib/matchClock/engine";
+import { useClockNow } from "@/lib/matchClock/useClockNow";
 
 type BreakClockProps = {
   scheduledBreakEndAt?: number;
@@ -9,18 +10,10 @@ type BreakClockProps = {
 };
 
 export function BreakClock({ scheduledBreakEndAt, autoStart = true }: BreakClockProps) {
-  const [now, setNow] = useState(() => Date.now());
+  const now = useClockNow(scheduledBreakEndAt);
   const notifiedRef = useRef(false);
-
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  if (scheduledBreakEndAt == null) return null;
-
-  const remainingMs = Math.max(0, scheduledBreakEndAt - now);
-  const isDone = remainingMs === 0;
+  const remainingMs = Math.max(0, (scheduledBreakEndAt ?? now) - now);
+  const isDone = scheduledBreakEndAt != null && remainingMs === 0;
 
   useEffect(() => {
     if (!isDone) {
@@ -34,6 +27,8 @@ export function BreakClock({ scheduledBreakEndAt, autoStart = true }: BreakClock
       navigator.vibrate([120, 80, 120]);
     }
   }, [autoStart, isDone]);
+
+  if (scheduledBreakEndAt == null) return null;
 
   return (
     <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-center">

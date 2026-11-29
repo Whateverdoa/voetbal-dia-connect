@@ -20,6 +20,7 @@ import { TimelineSection } from "./TimelineSection";
 import { TeamLinksSection } from "./TeamLinksSection";
 import type { MatchData, MatchEvent, LineupPlayer } from "./types";
 import { hasRole, parseRolesFromMetadata } from "@/lib/auth/roles";
+import { PublicRefereeLabel } from "@/components/PublicRefereeLabel";
 import { TeamLogo } from "@/components/TeamLogo";
 import { resolveLogoUrl } from "@/lib/logos";
 import { formatMatchDateNl, formatMatchTimeNl } from "@/lib/dateUtils";
@@ -231,6 +232,27 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
               opponent={match.opponent}
             />
           </div>
+
+          {(canCoach || canReferee) && (
+            <nav aria-label="Wedstrijd bedienen" className="mt-3 flex flex-wrap gap-2">
+              {canCoach && (
+                <Link
+                  href={`/coach/match/${match.id}`}
+                  className="inline-flex min-h-11 items-center rounded-lg bg-white/15 px-3 text-sm font-medium hover:bg-white/25"
+                >
+                  Naar coachweergave
+                </Link>
+              )}
+              {canReferee && (
+                <Link
+                  href={`/scheidsrechter/match/${match.id}?code=${encodeURIComponent(code)}`}
+                  className="inline-flex min-h-11 items-center rounded-lg bg-white/15 px-3 text-sm font-medium hover:bg-white/25"
+                >
+                  Naar scheidsrechterweergave
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
       </header>
 
@@ -241,29 +263,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           <SoundToggle />
         </div>
 
-        {match.refereeAssigned === true && (
-          <p className="text-center text-xs text-gray-500 px-1">
-            {match.refereePublicName ? (
-              <>
-                Scheidsrechter:{" "}
-                <span className="font-semibold text-gray-800">{match.refereePublicName}</span>
-                <span className="block mt-1 font-normal text-gray-500">
-                  (Naam zichtbaar omdat deze persoon dat zo wil.)
-                </span>
-              </>
-            ) : (
-              <>
-                Scheidsrechter toegewezen voor klok en score. Op dit scherm zie je geen naam, tenzij
-                diegene dat zelf wil — dat kan de club dan in Admin aanzetten.
-              </>
-            )}
-          </p>
-        )}
-        {match.refereeAssigned === false && (
-          <p className="text-center text-xs text-amber-700/90 px-1">
-            Nog geen scheidsrechter toegewezen voor deze wedstrijd.
-          </p>
-        )}
+        <PublicRefereeLabel match={match} className="block px-1 text-center text-xs text-gray-500" />
 
         {/* Lineup section */}
         {match.showLineup && match.lineup && (
@@ -311,30 +311,10 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
               Alle teams
             </Link>
           </div>
-          {(canCoach || canReferee || canAdmin) && (
-            <div className="flex items-center justify-center gap-3 flex-wrap pt-1">
-              {canCoach && (
-                <Link
-                  href={`/coach/match/${match.id}`}
-                  className="text-dia-black hover:underline"
-                >
-                  Naar coachweergave
-                </Link>
-              )}
-              {canReferee && (
-                <Link
-                  href={`/scheidsrechter/match/${match.id}?code=${encodeURIComponent(code)}`}
-                  className="text-dia-black hover:underline"
-                >
-                  Naar scheidsrechterweergave
-                </Link>
-              )}
-              {canAdmin && (
-                <Link href="/admin" className="text-dia-black hover:underline">
-                  Naar admin
-                </Link>
-              )}
-            </div>
+          {canAdmin && (
+            <Link href="/admin" className="inline-flex min-h-11 items-center text-dia-black hover:underline">
+              Naar admin
+            </Link>
           )}
         </div>
       </div>

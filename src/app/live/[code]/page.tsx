@@ -1,43 +1,39 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvexConnectionState, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { LiveMatch } from "@/components/live";
 import type { MatchData } from "@/components/live";
 
 export default function LiveMatchPage() {
-  const params = useParams();
-  const code = (params.code as string).toUpperCase();
+  const params = useParams<{ code: string }>();
+  const code = params.code.toUpperCase();
+  return <LiveMatchForCode key={code} code={code} />;
+}
+
+function LiveMatchForCode({ code }: { code: string }) {
   const match = useQuery(api.matches.getByPublicCode, { code });
+  const { isWebSocketConnected } = useConvexConnectionState();
+  const [lastResult, setLastResult] = useState<MatchData | null | undefined>(match);
 
-  // Track connection state (Convex query returns undefined while loading/disconnected)
-  const [isConnected, setIsConnected] = useState(true);
-  const lastDataRef = useRef<MatchData | null>(null);
+  // Undefined is temporary. A null result clears the previous match for this code.
+  if (match !== undefined && match !== lastResult) {
+    setLastResult(match);
+  }
+  const visibleMatch = match === undefined ? lastResult : match;
 
-  useEffect(() => {
-    if (match === undefined && lastDataRef.current !== null) {
-      // Had data before, now undefined = likely disconnected
-      setIsConnected(false);
-    } else if (match !== undefined) {
-      setIsConnected(true);
-      if (match !== null) {
-        lastDataRef.current = match;
-      }
-    }
-  }, [match]);
-
-  if (match === undefined) {
+  if (visibleMatch === undefined) {
     return <LoadingScreen />;
   }
 
-  if (match === null) {
+  if (visibleMatch === null) {
     return <NotFoundScreen code={code} />;
   }
 
-  return <LiveMatch match={match} code={code} isConnected={isConnected} />;
+  return <LiveMatch match={visibleMatch} code={code} isConnected={isWebSocketConnected} />;
 }
 
 function LoadingScreen() {

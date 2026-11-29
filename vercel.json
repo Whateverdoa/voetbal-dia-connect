@@ -1,0 +1,1 @@
+{"buildCommand":"env -u CONVEX_DEPLOY_KEY npm run build"}

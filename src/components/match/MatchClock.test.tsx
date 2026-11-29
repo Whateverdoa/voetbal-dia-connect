@@ -183,6 +183,30 @@ describe('MatchClock', () => {
     expect(screen.getByText('16:05')).toBeInTheDocument();
   });
 
+  it.each(['visibilitychange', 'focus', 'pageshow'])(
+    'catches up on %s before a suspended interval ticks again',
+    (eventType) => {
+      const startedAt = Date.now();
+      render(
+        <MatchClock
+          {...baseProps}
+          status="live"
+          quarterStartedAt={startedAt}
+        />
+      );
+
+      vi.setSystemTime(startedAt + 47_000);
+      expect(screen.getByText('00:00')).toBeInTheDocument();
+
+      act(() => {
+        const target = eventType === 'visibilitychange' ? document : window;
+        target.dispatchEvent(new Event(eventType));
+      });
+
+      expect(screen.getByText('00:47')).toBeInTheDocument();
+    }
+  );
+
   it('has accessibility label for screen readers when live', () => {
     const now = Date.now();
     render(

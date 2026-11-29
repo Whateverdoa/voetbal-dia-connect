@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { useId } from "react";
 import { TeamLogo } from "@/components/TeamLogo";
 import { isAssignmentOpen } from "@/lib/admin/assignmentBoard";
 import { formatMatchTimeNl } from "@/lib/dateUtils";
@@ -33,6 +34,8 @@ export function AssignmentBoardTable({
   selectedMatchId: AssignmentBoardMatch["_id"] | null;
   onSelect: (matchId: AssignmentBoardMatch["_id"]) => void;
 }) {
+  const listId = useId();
+
   if (matches.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
@@ -55,8 +58,8 @@ export function AssignmentBoardTable({
           match.status === "live" || match.status === "halftime" || match.status === "finished"
         );
         const venue = [match.isHome ? "Thuis" : "Uit", match.venueField?.trim()].filter(Boolean).join(" · ");
-        const kickoffId = `assignment-kickoff-${match._id}`;
-        const detailsId = `assignment-details-${match._id}`;
+        const kickoffId = `${listId}-kickoff-${match._id}`;
+        const detailsId = `${listId}-details-${match._id}`;
 
         return (
           <li key={match._id} className="min-w-0">

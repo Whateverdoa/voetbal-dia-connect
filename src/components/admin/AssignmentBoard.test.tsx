@@ -214,6 +214,26 @@ describe("AssignmentBoard", () => {
     expect(screen.getByText("Toewijzing")).toBeInTheDocument();
   });
 
+  it("offers a direct assignment shortcut on narrow screens when earlier matches are already assigned", () => {
+    const readQuery = mockUseQuery.getMockImplementation()!;
+    const matches = boardMatches.map((match) =>
+      match._id === "match-1" ? { ...match, refereeId: "ref-1", refereeName: "Ref A" } : match,
+    );
+    mockUseQuery.mockImplementation((...args) =>
+      args[0] === api.admin.listAssignmentBoard ? matches as never : readQuery(...args),
+    );
+    render(<AssignmentBoard />);
+
+    const shortcut = screen.getByRole("region", { name: "Openstaande wedstrijd" });
+    const action = within(shortcut).getByRole("button", { name: "Toewijzen VR1 vs Bavel" });
+    const playday = screen.getByRole("region", { name: getAssignmentDateLabel(sameWeekSunday) });
+    const regularAction = within(playday).getByRole("button", { name: "Toewijzen VR1 vs Bavel" });
+    expect(action.getAttribute("aria-describedby")).not.toBe(regularAction.getAttribute("aria-describedby"));
+
+    fireEvent.click(action);
+    expect(screen.getByRole("dialog", { name: "VR1" })).toBeVisible();
+  });
+
   it("saves a new referee assignment and can reset pending field changes", async () => {
     render(<AssignmentBoard />);
 

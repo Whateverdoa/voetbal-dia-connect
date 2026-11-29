@@ -95,7 +95,14 @@ export function AssignmentBoard() {
   const searchedMatches = filterAssignmentBoardMatches(scopedMatches, deferredSearchTerm, statusFilter, teamFilter);
   const openMatches = searchedMatches.filter(isAssignmentOpen);
   const visibleMatches = openOnly ? openMatches : searchedMatches;
-  const visibleDays = getAssignmentDateTabs(visibleMatches, clubId);
+  const visibleDays = getAssignmentDateTabs(visibleMatches, clubId).map((day) => ({
+    ...day,
+    matches: getVisibleAssignmentBoardMatches(visibleMatches, clubId, day.key),
+  }));
+  const firstMatch = visibleDays[0]?.matches[0];
+  const firstOpenMatch = firstMatch && !isAssignmentOpen(firstMatch)
+    ? visibleDays.flatMap(({ matches }) => matches).find(isAssignmentOpen)
+    : undefined;
   const selectedMatch = boardData.find(({ _id }) => _id === selectedMatchId);
 
   function moveWeek(direction: number) {
@@ -159,6 +166,15 @@ export function AssignmentBoard() {
         <ClaimWindowStrip onStatusMessage={setStatusMessage} />
       </div>
 
+      {firstOpenMatch && (
+        <section aria-label="Openstaande wedstrijd" className="min-w-0 space-y-1.5 min-[390px]:hidden">
+          <h3 className="text-sm font-semibold text-slate-600">
+            Scheidsrechter nodig · {firstOpenMatch.dateLabel}
+          </h3>
+          <AssignmentBoardTable matches={[firstOpenMatch]} selectedMatchId={selectedMatchId} onSelect={setSelectedMatchId} />
+        </section>
+      )}
+
       <AssignmentBoardFilters
         searchTerm={searchTerm}
         onSearchTermChange={setSearchTerm}
@@ -191,11 +207,11 @@ export function AssignmentBoard() {
       )}
 
       <div className="min-w-0 space-y-3" aria-label="Wedstrijdprogramma">
-        {visibleDays.map(({ key, label }) => (
+        {visibleDays.map(({ key, label, matches }) => (
           <section className="min-w-0 space-y-1.5" key={key} aria-label={label}>
             <h3 className="text-sm font-semibold text-slate-600">{label}</h3>
             <AssignmentBoardTable
-              matches={getVisibleAssignmentBoardMatches(visibleMatches, clubId, key)}
+              matches={matches}
               selectedMatchId={selectedMatchId}
               onSelect={setSelectedMatchId}
             />

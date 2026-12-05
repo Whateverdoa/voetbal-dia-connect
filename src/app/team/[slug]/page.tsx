@@ -5,7 +5,8 @@ import { api } from "@/convex/_generated/api";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, Users } from "lucide-react";
-import { MatchList, SeasonSummary } from "@/components/history";
+import { MatchList } from "@/components/history/MatchList";
+import { SeasonSummary } from "@/components/history/SeasonSummary";
 import { StandingsTable } from "@/components/standings";
 import { isTeamTabId, TeamTabs, type TeamTabId } from "@/components/team/TeamTabs";
 import { activeSeasonKey } from "@/lib/season";
@@ -22,6 +23,10 @@ export default function TeamPage() {
 
   const tabParam = searchParams.get("tab");
   const activeTab: TeamTabId = isTeamTabId(tabParam) ? tabParam : "stand";
+  const playedMatches = useQuery(
+    api.teams.getMatchHistory,
+    team && activeTab === "wedstrijden" ? { teamId: team.id, seasonKey } : "skip"
+  );
 
   const selectTab = (tab: TeamTabId) => {
     router.replace(`/team/${slug}?tab=${tab}`, { scroll: false });
@@ -70,8 +75,8 @@ export default function TeamPage() {
           <StandingsTable teamSlug={team.slug} teamName={team.name} />
         ) : (
           <>
-            <SeasonSummary teamId={team.id} seasonKey={seasonKey} />
-            <MatchList teamId={team.id} seasonKey={seasonKey} />
+            <SeasonSummary matches={playedMatches} />
+            <MatchList matches={playedMatches} seasonKey={seasonKey} />
           </>
         )}
       </div>

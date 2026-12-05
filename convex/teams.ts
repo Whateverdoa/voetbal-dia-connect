@@ -1,7 +1,9 @@
-import { query } from "./_generated/server";
-import { Doc, Id } from "./_generated/dataModel";
+import { query, type QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { applyGoalEnrichments } from "./lib/matchEventProjection";
 import { compareSeasonHistory } from "./lib/matchHistoryOrder";
+import { redactPlayerForPublic } from "./lib/privacyFilter";
 import { isSandboxTeamSlug } from "./lib/sandboxTeam";
 import { isActiveSeasonMatch } from "./lib/season";
 
@@ -75,12 +77,69 @@ export const listPublicTeams = query({
   },
 });
 
+async function publicHistoryPlayerName(ctx: QueryCtx, playerId: Id<"players">) {
+  const [player, consents] = await Promise.all([
+    ctx.db.get(playerId),
+    ctx.db
+      .query("playerConsents")
+      .withIndex("by_player_type", (q) =>
+        q.eq("playerId", playerId).eq("consentType", "public_display")
+      )
+      .collect(),
+  ]);
+  if (!player?.name.trim() || consents.some((consent) => consent.status === "revoked")) {
+    return null;
+  }
+  return redactPlayerForPublic(player, consents).displayName;
+}
+
+async function readRecordedGoals(ctx: QueryCtx, matchId: Id<"matches">) {
+  const [goals, goalEnrichments] = await Promise.all([
+    ctx.db.query("matchEvents").withIndex("by_match_type", (q) =>
+      q.eq("matchId", matchId).eq("type", "goal")
+    ).collect(),
+    ctx.db.query("matchEvents").withIndex("by_match_type", (q) =>
+      q.eq("matchId", matchId).eq("type", "goal_enrichment")
+    ).collect(),
+  ]);
+  // The separate assist event is a timeline record for the same goal.
+  return applyGoalEnrichments([...goals, ...goalEnrichments]).filter((event) => event.type === "goal");
+}
+
 // Finished matches for one season, first kickoff of the season first.
 export const getMatchHistory = query({
   args: {
     teamId: v.id("teams"),
     seasonKey: v.optional(v.string()),
   },
+  returns: v.array(v.object({
+    id: v.id("matches"),
+    opponent: v.string(),
+    isHome: v.boolean(),
+    homeScore: v.number(),
+    awayScore: v.number(),
+    scheduledAt: v.optional(v.number()),
+    finishedAt: v.optional(v.number()),
+    scorers: v.array(v.string()),
+    playingTime: v.array(v.object({
+      matchPlayerId: v.id("matchPlayers"),
+      playerId: v.id("players"),
+      playerName: v.string(),
+      minutesPlayed: v.number(),
+    })),
+    goalEvents: v.array(v.object({
+      eventId: v.id("matchEvents"),
+      playerId: v.union(v.id("players"), v.null()),
+      relatedPlayerId: v.union(v.id("players"), v.null()),
+      playerName: v.union(v.string(), v.null()),
+      relatedPlayerName: v.union(v.string(), v.null()),
+      quarter: v.number(),
+      displayMinute: v.union(v.number(), v.null()),
+      isOpponentGoal: v.boolean(),
+      isOwnGoal: v.boolean(),
+      timestamp: v.number(),
+    })),
+  })),
   handler: async (ctx, args) => {
     const matches = await ctx.db
       .query("matches")
@@ -93,94 +152,68 @@ export const getMatchHistory = query({
       return isActiveSeasonMatch(m, args.seasonKey);
     });
 
-    // Enrich each match with goal scorers
+    const publicNames = new Map<Id<"players">, Promise<string | null>>();
+    function lookupPublicName(playerId: Id<"players">) {
+      const cached = publicNames.get(playerId);
+      if (cached) return cached;
+
+      const name = publicHistoryPlayerName(ctx, playerId);
+      publicNames.set(playerId, name);
+      return name;
+    }
+
     const enrichedMatches = await Promise.all(
       finishedMatches.map(async (match) => {
-        // Get goal events for this match
-        const events = await ctx.db
-          .query("matchEvents")
-          .withIndex("by_match_type", (q) =>
-            q.eq("matchId", match._id).eq("type", "goal")
-          )
-          .collect();
+        const [events, matchPlayers] = await Promise.all([
+          readRecordedGoals(ctx, match._id),
+          ctx.db.query("matchPlayers").withIndex("by_match", (q) =>
+            q.eq("matchId", match._id)
+          ).collect(),
+        ]);
 
-        const matchPlayers = await ctx.db
-          .query("matchPlayers")
-          .withIndex("by_match", (q) => q.eq("matchId", match._id))
-          .collect();
-
-        // Get player names for goal scorers (only our team's goals)
-        const ourGoals = events.filter(
-          (e) => !e.isOpponentGoal && !e.isOwnGoal
-        );
-        const playerIds = [
-          ...new Set(
-            events
-              .flatMap((event) => [event.playerId, event.relatedPlayerId])
-              .filter(Boolean)
-          ),
-        ];
-
-        const players = await Promise.all(
-          playerIds.map((id) => ctx.db.get(id as Id<"players">))
-        );
-        const playerMap = Object.fromEntries(
-          players.filter(Boolean).map((p) => [p!._id, p!.name])
-        );
-
-        // Count goals per player
-        const scorerCounts: Record<string, { name: string; count: number }> = {};
-        for (const event of ourGoals) {
-          if (event.playerId && playerMap[event.playerId]) {
-            const name = playerMap[event.playerId];
-            if (!scorerCounts[event.playerId]) {
-              scorerCounts[event.playerId] = { name, count: 0 };
-            }
-            scorerCounts[event.playerId].count++;
-          }
-        }
-
-        const scorers = Object.values(scorerCounts).map((s) =>
-          s.count > 1 ? `${s.name} (${s.count}x)` : s.name
-        );
-
-        const matchPlayerIds = [
-          ...new Set(matchPlayers.map((matchPlayer) => matchPlayer.playerId)),
-        ];
-        const matchPlayerDocs = await Promise.all(
-          matchPlayerIds.map((playerId) => ctx.db.get(playerId))
-        );
-        const matchPlayerMap = Object.fromEntries(
-          matchPlayerDocs
-            .filter((player): player is Doc<"players"> => player !== null)
-            .map((player) => [player._id, player.name])
-        );
-
-        const playingTime = matchPlayers
-          .map((matchPlayer) => ({
-            matchPlayerId: matchPlayer._id,
-            playerId: matchPlayer.playerId,
-            playerName: matchPlayerMap[matchPlayer.playerId] ?? "Onbekend",
-            minutesPlayed: Math.round((matchPlayer.minutesPlayed ?? 0) * 10) / 10,
-          }))
-          .sort((a, b) => b.minutesPlayed - a.minutesPlayed);
-
-        const goalEvents = events
-          .map((event) => ({
+        const goalEvents = await Promise.all(events.map(async (event) => {
+          const [playerName, relatedPlayerName] = await Promise.all([
+            event.playerId ? lookupPublicName(event.playerId) : null,
+            event.relatedPlayerId ? lookupPublicName(event.relatedPlayerId) : null,
+          ]);
+          return {
             eventId: event._id,
-            playerId: event.playerId ?? null,
-            relatedPlayerId: event.relatedPlayerId ?? null,
-            playerName: event.playerId ? playerMap[event.playerId] ?? null : null,
-            relatedPlayerName: event.relatedPlayerId
-              ? playerMap[event.relatedPlayerId] ?? null
-              : null,
+            playerId: playerName ? event.playerId ?? null : null,
+            relatedPlayerId: relatedPlayerName ? event.relatedPlayerId ?? null : null,
+            playerName,
+            relatedPlayerName,
             quarter: event.quarter,
             displayMinute: event.displayMinute ?? null,
             isOpponentGoal: event.isOpponentGoal ?? false,
             isOwnGoal: event.isOwnGoal ?? false,
             timestamp: event.timestamp,
-          }))
-          .sort((a, b) => a.timestamp - b.timestamp);
+          };
+        }));
+
+        const scorerCounts = new Map<Id<"players">, { name: string; count: number }>();
+        for (const event of goalEvents) {
+          if (event.isOpponentGoal || event.isOwnGoal || !event.playerId || !event.playerName) continue;
+
+          const previous = scorerCounts.get(event.playerId);
+          if (previous) previous.count++;
+          else scorerCounts.set(event.playerId, { name: event.playerName, count: 1 });
+        }
+        const scorers = Array.from(scorerCounts.values(), ({ name, count }) =>
+          count > 1 ? `${name} (${count}x)` : name
+        );
+
+        const rosterTimes = await Promise.all(matchPlayers.map(async (matchPlayer) => {
+          const playerName = await lookupPublicName(matchPlayer.playerId);
+          return playerName === null ? null : {
+            matchPlayerId: matchPlayer._id,
+            playerId: matchPlayer.playerId,
+            playerName,
+            minutesPlayed: Math.round((matchPlayer.minutesPlayed ?? 0) * 10) / 10,
+          };
+        }));
+        const playingTime = rosterTimes
+          .filter((row) => row !== null)
+          .sort((a, b) => b.minutesPlayed - a.minutesPlayed);
 
         return {
           id: match._id,
@@ -192,7 +225,7 @@ export const getMatchHistory = query({
           finishedAt: match.finishedAt,
           scorers,
           playingTime,
-          goalEvents,
+          goalEvents: goalEvents.sort((a, b) => a.timestamp - b.timestamp),
         };
       })
     );
@@ -207,6 +240,19 @@ export const getSeasonStats = query({
     teamId: v.id("teams"),
     seasonKey: v.optional(v.string()),
   },
+  returns: v.object({
+    matchesPlayed: v.number(),
+    wins: v.number(),
+    draws: v.number(),
+    losses: v.number(),
+    goalsFor: v.number(),
+    goalsAgainst: v.number(),
+    topScorers: v.array(v.object({
+      playerId: v.id("players"),
+      name: v.string(),
+      goals: v.number(),
+    })),
+  }),
   handler: async (ctx, args) => {
     const matches = await ctx.db
       .query("matches")
@@ -243,50 +289,22 @@ export const getSeasonStats = query({
       }
     }
 
-    // Get all goal events to calculate top scorers
-    const allGoalEvents = [];
-    for (const match of finishedMatches) {
-      const events = await ctx.db
-        .query("matchEvents")
-        .withIndex("by_match_type", (q) =>
-          q.eq("matchId", match._id).eq("type", "goal")
-        )
-        .collect();
+    const recordedGoals = await Promise.all(finishedMatches.map((match) => readRecordedGoals(ctx, match._id)));
 
-      // Only count our team's goals (not opponent goals or own goals)
-      const ourGoals = events.filter((e) => !e.isOpponentGoal && !e.isOwnGoal);
-      allGoalEvents.push(...ourGoals);
-    }
-
-    // Count goals per player
-    const goalCounts: Record<string, number> = {};
-    for (const event of allGoalEvents) {
-      if (event.playerId) {
-        goalCounts[event.playerId] = (goalCounts[event.playerId] || 0) + 1;
+    const goalCounts = new Map<Id<"players">, number>();
+    for (const events of recordedGoals) {
+      for (const event of events) {
+        if (event.isOpponentGoal || event.isOwnGoal || !event.playerId) continue;
+        goalCounts.set(event.playerId, (goalCounts.get(event.playerId) ?? 0) + 1);
       }
     }
 
-    // Get player names for top scorers
-    const topScorerIds = Object.entries(goalCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([id]) => id);
-
-    const topScorerPlayers = await Promise.all(
-      topScorerIds.map((id) => ctx.db.get(id as Id<"players">))
-    );
-
-    const topScorers = topScorerIds
-      .map((id, i) => {
-        const player = topScorerPlayers[i];
-        if (!player) return null;
-        return {
-          playerId: id,
-          name: player.name,
-          goals: goalCounts[id],
-        };
-      })
-      .filter(Boolean) as { playerId: string; name: string; goals: number }[];
+    const rankedScorers = Array.from(goalCounts).sort((a, b) => b[1] - a[1]);
+    const namedScorers = await Promise.all(rankedScorers.map(async ([playerId, goals]) => {
+      const name = await publicHistoryPlayerName(ctx, playerId);
+      return name === null ? null : { playerId, name, goals };
+    }));
+    const topScorers = namedScorers.filter((row) => row !== null);
 
     return {
       matchesPlayed: finishedMatches.length,

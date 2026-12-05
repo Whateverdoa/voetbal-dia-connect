@@ -11,14 +11,14 @@ describe("LivePitchSection", () => {
           formationId={formationId}
           teamName="DIA"
           lineup={[
-            { id: "keeper", name: "Sam", number: 1, onField: true, isKeeper: true, fieldSlotIndex: 0 },
+            { id: "keeper", name: "Maximiliaan", number: 1, onField: true, isKeeper: true, fieldSlotIndex: 0 },
           ]}
         />,
       );
 
       const card = screen.getByTestId("field-player-keeper");
-      expect(card.firstElementChild).toHaveStyle({ width: "clamp(30px, 12cqw, 52px)" });
-      expect(within(card).getByText("Sam")).toBeInTheDocument();
+      expect(card.firstElementChild).toHaveStyle({ width: "clamp(42px, 12cqw, 52px)" });
+      expect(within(card).getByText("Maximiliaan")).toHaveClass("wrap-anywhere");
       expect(within(card).getByText("1")).toBeInTheDocument();
       expect(card.closest(".touch-auto")).toBeInTheDocument();
     },

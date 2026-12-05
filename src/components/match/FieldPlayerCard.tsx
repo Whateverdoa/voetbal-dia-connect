@@ -63,7 +63,7 @@ export function FieldPlayerCard({
   const rc = getRoleColor(position);
   const posLabel = getRoleLabel(position);
   const isCompact = sizeMode === "compact";
-  const cardWidth = isCompact ? `clamp(30px, 12cqw, ${sz.card}px)` : sz.card;
+  const cardWidth = isCompact ? `clamp(42px, 12cqw, ${sz.card}px)` : sz.card;
   const avatarSize = isCompact ? `clamp(12px, 4cqw, ${sz.avatar}px)` : sz.avatar;
   const edgeInset = `calc(${cardWidth} / 2 + 1px)`;
   const left = isCompact
@@ -207,9 +207,9 @@ export function FieldPlayerCard({
           ) : null}
         </div>
 
-        <div className={`w-full px-0.5 text-center ${isCompact ? "py-px" : "py-1"}`} style={{ background: rc.bg }}>
+        <div className={`w-full text-center ${isCompact ? "p-px" : "px-0.5 py-1"}`} style={{ background: rc.bg }}>
           <span
-            className={`block font-bold leading-tight ${isCompact ? "truncate" : ""}`}
+            className={`block font-bold leading-tight ${isCompact ? "wrap-anywhere" : ""}`}
             title={isCompact ? fieldLabel : undefined}
             style={{
               color: rc.text,

@@ -88,12 +88,12 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
       <header
         className={`p-6 text-white ${
           isLive
-            ? "bg-gradient-to-b from-dia-black to-neutral-900"
+            ? "bg-gradient-to-b from-[#237A48] to-[#14532D]"
             : isHalftime
-            ? "bg-gradient-to-b from-orange-500 to-orange-600"
+            ? "bg-gradient-to-b from-[#A16207] to-[#854D0E]"
             : isFinished
-            ? "bg-gradient-to-b from-red-600 to-red-700"
-            : "bg-gradient-to-b from-blue-600 to-blue-700"
+            ? "bg-gradient-to-b from-[#64746D] to-[#47554E]"
+            : "bg-gradient-to-b from-[#365B80] to-[#28445F]"
         }`}
       >
         <div className="max-w-lg mx-auto">

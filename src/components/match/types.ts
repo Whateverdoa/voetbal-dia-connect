@@ -120,6 +120,7 @@ export interface Match {
   hasLead?: boolean;
   isCurrentCoachLead?: boolean;
   canControlClock?: boolean;
+  officialPolicyVersion?: number | null;
   viewingAsAdmin?: boolean;
   capabilities?: {
     canControlClock: boolean;

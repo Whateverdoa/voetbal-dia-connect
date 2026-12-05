@@ -18,6 +18,7 @@ export async function applyBenchSubstitutionWithSlotTransfer(
     playerOutId: Id<"players">;
     playerInId: Id<"players">;
     correlationId?: string;
+    stagedEventId?: Id<"matchEvents">;
     commandType: string;
     /** When false, caller already reconciled the plan row (e.g. executePlanItem). */
     reconcilePlan?: boolean;
@@ -65,7 +66,7 @@ export async function applyBenchSubstitutionWithSlotTransfer(
 
   const slotToTransfer = mpOut.fieldSlotIndex;
 
-  if (mpOut.lastSubbedInAt) {
+  if (match.status === "live" && mpOut.lastSubbedInAt) {
     await recordPlayingTime(ctx, mpOut, now);
   }
   await ctx.db.patch(mpOut._id, {
@@ -76,45 +77,47 @@ export async function applyBenchSubstitutionWithSlotTransfer(
 
   const mpInUpdates: {
     onField: boolean;
-    lastSubbedInAt: number;
+    lastSubbedInAt?: number;
     fieldSlotIndex?: number;
   } = {
     onField: true,
-    lastSubbedInAt: now,
+    lastSubbedInAt: match.status === "live" ? now : undefined,
   };
   if (slotToTransfer !== undefined && slotToTransfer !== null) {
     mpInUpdates.fieldSlotIndex = slotToTransfer;
   }
   await ctx.db.patch(mpIn._id, mpInUpdates);
 
-  const ms = substitutionStamp.gameSecond * 1000;
-
-  await ctx.db.insert("matchEvents", {
+  const eventTime = {
     matchId: args.matchId,
+    quarter: match.currentQuarter,
+    matchMs: substitutionStamp.gameSecond * 1000,
+    correlationId: args.correlationId,
+    commandType: args.commandType,
+    stagedEventId: args.stagedEventId,
+    timestamp: effectiveEventTime,
+    ...substitutionStamp,
+    createdAt: now,
+  };
+  if (args.stagedEventId) {
+    await ctx.db.insert("matchEvents", {
+      ...eventTime,
+      type: "substitution_executed",
+      playerId: args.playerOutId,
+      relatedPlayerId: args.playerInId,
+    });
+  }
+  await ctx.db.insert("matchEvents", {
+    ...eventTime,
     type: "sub_out",
     playerId: args.playerOutId,
     relatedPlayerId: args.playerInId,
-    quarter: match.currentQuarter,
-    matchMs: ms,
-    correlationId: args.correlationId,
-    commandType: args.commandType,
-    timestamp: effectiveEventTime,
-    ...substitutionStamp,
-    createdAt: now,
   });
-
   await ctx.db.insert("matchEvents", {
-    matchId: args.matchId,
+    ...eventTime,
     type: "sub_in",
     playerId: args.playerInId,
     relatedPlayerId: args.playerOutId,
-    quarter: match.currentQuarter,
-    matchMs: ms,
-    correlationId: args.correlationId,
-    commandType: args.commandType,
-    timestamp: effectiveEventTime,
-    ...substitutionStamp,
-    createdAt: now,
   });
 
   if (args.reconcilePlan !== false) {
@@ -123,6 +126,7 @@ export async function applyBenchSubstitutionWithSlotTransfer(
       playerOutId: args.playerOutId,
       playerInId: args.playerInId,
       kind: "substitution",
+      match,
     });
   }
 }

@@ -10,6 +10,8 @@ import {
   verifyCoachTeamMembership,
   verifyIsMatchLead,
 } from "./pinHelpers";
+import { isSecondHalfStart } from "./lib/halftimePlan";
+import { markMatchingPendingPlanExecuted } from "./lib/markMatchingPendingPlanExecuted";
 import { isUnavailable, throwIfUnavailable } from "./lib/matchPlayerAvailability";
 
 // Toggle player on/off field
@@ -178,7 +180,7 @@ export const swapFieldPositions = mutation({
     playerAId: v.id("players"),
     playerBId: v.id("players"),
   },
-  handler: async (ctx, args) => auditPlanChange(ctx, args, "lineup", "Posities geruild", async () => {
+  handler: async (ctx, args) => auditPlanChange(ctx, args, "both", "Posities geruild", async () => {
     const match = await ctx.db.get(args.matchId);
     if (!match) {
       throw new Error("Wedstrijd niet gevonden");
@@ -213,6 +215,16 @@ export const swapFieldPositions = mutation({
     const slotB = mpB.fieldSlotIndex;
     await ctx.db.patch(mpA._id, { fieldSlotIndex: slotB });
     await ctx.db.patch(mpB._id, { fieldSlotIndex: slotA });
+    if (slotA !== slotB && match.status === "halftime" && isSecondHalfStart(match)) {
+      await markMatchingPendingPlanExecuted(ctx, {
+        matchId: match._id,
+        match,
+        playerOutId: args.playerAId,
+        playerInId: args.playerBId,
+        kind: "positionSwap",
+        onlyHalftime: true,
+      });
+    }
   }),
 });
 

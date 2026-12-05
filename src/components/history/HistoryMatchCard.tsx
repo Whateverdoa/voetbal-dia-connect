@@ -1,5 +1,6 @@
 "use client";
 
+import { matchKickoffMs } from "@/convex/lib/matchHistoryOrder";
 import { ResultBadge, type MatchResult } from "./ResultBadge";
 
 export interface HistoryMatch {
@@ -9,6 +10,7 @@ export interface HistoryMatch {
   homeScore: number;
   awayScore: number;
   scheduledAt?: number;
+  finishedAt?: number;
   scorers: string[];
 }
 
@@ -33,6 +35,7 @@ export function HistoryMatchCard({ match }: HistoryMatchCardProps) {
 
   const result: MatchResult =
     ourScore > theirScore ? "W" : ourScore < theirScore ? "L" : "D";
+  const matchDate = matchKickoffMs(match);
 
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -41,9 +44,9 @@ export function HistoryMatchCard({ match }: HistoryMatchCardProps) {
           {/* Left: Match info */}
           <div className="flex-1 min-w-0">
             {/* Date */}
-            {match.scheduledAt && (
+            {matchDate > 0 && (
               <p className="text-sm text-gray-500 mb-1">
-                {formatDate(match.scheduledAt)}
+                {formatDate(matchDate)}
               </p>
             )}
             {/* Opponent */}

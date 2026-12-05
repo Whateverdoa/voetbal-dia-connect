@@ -1,20 +1,15 @@
 "use client";
 
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { compareSeasonHistory } from "@/convex/lib/matchHistoryOrder";
 import { Target } from "lucide-react";
-import { HistoryMatchCard } from "./HistoryMatchCard";
+import { HistoryMatchCard, type HistoryMatch } from "./HistoryMatchCard";
 
 interface MatchListProps {
-  teamId: Id<"teams">;
+  matches: readonly HistoryMatch[] | undefined;
   seasonKey: string;
 }
 
-export function MatchList({ teamId, seasonKey }: MatchListProps) {
-  const matches = useQuery(api.teams.getMatchHistory, { teamId, seasonKey });
-
+export function MatchList({ matches, seasonKey }: MatchListProps) {
   if (!matches) {
     return (
       <section className="space-y-3">

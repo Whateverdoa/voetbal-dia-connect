@@ -1,11 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { useQuery } from "convex/react";
-import { describe, expect, it, vi } from "vitest";
-import type { Id } from "@/convex/_generated/dataModel";
+import { describe, expect, it } from "vitest";
 import type { HistoryMatch } from "./HistoryMatchCard";
 import { MatchList } from "./MatchList";
 
-const baseMatch = { isHome: true, homeScore: 2, awayScore: 1, scorers: [] };
+const baseMatch = { isHome: true, homeScore: 2, awayScore: 1, goalEvents: [] };
 
 describe("MatchList", () => {
   it("shows the most recently played match first and undated matches last", () => {
@@ -15,9 +13,7 @@ describe("MatchList", () => {
       { ...baseMatch, id: "latest", opponent: "Laatste", scheduledAt: Date.UTC(2026, 8, 19, 10) },
       { ...baseMatch, id: "middle", opponent: "Daartussen", finishedAt: Date.UTC(2026, 8, 12, 12) },
     ]);
-    vi.mocked(useQuery).mockReturnValue(matches);
-
-    render(<MatchList teamId={"team" as Id<"teams">} seasonKey="2026-2027" />);
+    render(<MatchList matches={matches} seasonKey="2026-2027" />);
 
     expect(screen.getAllByText(/^vs /).map((match) => match.textContent)).toEqual([
       "vs Laatste", "vs Daartussen", "vs Oudste", "vs Zonder datum",

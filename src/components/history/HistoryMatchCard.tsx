@@ -1,6 +1,7 @@
 "use client";
 
 import { matchKickoffMs } from "@/convex/lib/matchHistoryOrder";
+import { publicGoalContributions, type PublicGoalEvent } from "@/lib/publicGoalContributions";
 import { ResultBadge, type MatchResult } from "./ResultBadge";
 
 export interface HistoryMatch {
@@ -11,7 +12,7 @@ export interface HistoryMatch {
   awayScore: number;
   scheduledAt?: number;
   finishedAt?: number;
-  scorers: string[];
+  goalEvents: readonly PublicGoalEvent[];
 }
 
 interface HistoryMatchCardProps {
@@ -36,6 +37,10 @@ export function HistoryMatchCard({ match }: HistoryMatchCardProps) {
   const result: MatchResult =
     ourScore > theirScore ? "W" : ourScore < theirScore ? "L" : "D";
   const matchDate = matchKickoffMs(match);
+  const { scorers } = publicGoalContributions(match.goalEvents);
+  const scorerLabels = scorers.map(({ firstName, count }) =>
+    count > 1 ? `${firstName} (${count}x)` : firstName
+  );
 
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -55,9 +60,9 @@ export function HistoryMatchCard({ match }: HistoryMatchCardProps) {
               {match.opponent}
             </p>
             {/* Scorers */}
-            {match.scorers.length > 0 && (
+            {scorerLabels.length > 0 && (
               <p className="text-sm text-gray-600 mt-1 truncate">
-                ⚽ {match.scorers.join(", ")}
+                ⚽ {scorerLabels.join(", ")}
               </p>
             )}
           </div>

@@ -6,7 +6,7 @@ import { useSubstitutionPlanActions } from "@/hooks/useSubstitutionPlanActions";
 import { HalftimePlayerEditor } from "./HalftimePlayerEditor";
 
 type HalftimePlanMatch = Pick<Match,
-  "_id" | "status" | "currentQuarter" | "quarterCount" | "regulationDurationMinutes" | "substitutionPlans" | "players"
+  "_id" | "status" | "currentQuarter" | "quarterCount" | "regulationDurationMinutes" | "substitutionPlans" | "players" | "officialPolicyVersion"
 >;
 
 export function HalftimePlanPanel({ match, canEdit, onEdit }: {
@@ -18,7 +18,11 @@ export function HalftimePlanPanel({ match, canEdit, onEdit }: {
   const actions = useSubstitutionPlanActions(match._id);
   const inBreak = match.status === "halftime";
   if (!inBreak && match.status !== "live") return null;
-  const rows = match.substitutionPlans?.filter(row => isHalftimePlanRow(match, row));
+  // The official clock advances the period on restart. The coach clock advances it on entering the break.
+  const period = inBreak && match.officialPolicyVersion != null
+    ? { ...match, currentQuarter: match.currentQuarter + 1 }
+    : match;
+  const rows = match.substitutionPlans?.filter(row => isHalftimePlanRow(period, row));
   if (!rows?.length) return null;
   const keeperIds = new Set(match.players
     .filter(player => player.isKeeper || (player.onField && player.fieldSlotIndex === 0))

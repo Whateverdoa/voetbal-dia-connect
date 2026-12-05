@@ -136,6 +136,19 @@ describe("HalftimePlanPanel", () => {
     await waitFor(() => expect(skip).toHaveBeenCalledWith({ planId: bank._id }));
   });
 
+  it.each([2, 4])("shows the halftime queue for the official clock in a %i-period match", quarterCount => {
+    const finishedPeriod = quarterCount / 2;
+    const officialMatch = { ...match, quarterCount, currentQuarter: finishedPeriod,
+      officialPolicyVersion: 1, substitutionPlans: [{ ...bank, targetMinute: undefined, targetQuarter: finishedPeriod + 1 }] };
+    const { rerender } = render(<HalftimePlanPanel match={officialMatch} canEdit onEdit={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Rustwissels" })).toBeVisible();
+    rerender(<HalftimePlanPanel match={{ ...officialMatch, status: "live" }} canEdit onEdit={vi.fn()} />);
+    expect(screen.queryByRole("region")).toBeNull();
+    rerender(<HalftimePlanPanel match={{ ...officialMatch, currentQuarter: finishedPeriod + 1, status: "live" }}
+      canEdit onEdit={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Openstaande rustwissels" })).toBeVisible();
+  });
+
   it("only shows the central break or the following live period", () => {
     const { rerender } = render(<HalftimePlanPanel match={{ ...match, currentQuarter: 2, quarterCount: 4 }} canEdit onEdit={vi.fn()} />);
     expect(screen.queryByRole("region")).toBeNull();

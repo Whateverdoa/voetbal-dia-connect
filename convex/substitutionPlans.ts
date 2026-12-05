@@ -2,12 +2,12 @@ import { auditPlanChange } from "./lib/matchPlanAudit";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 import {
   verifyCoachTeamMembership,
   verifyIsMatchLead,
 } from "./pinHelpers";
-import { applyBenchSubstitutionWithSlotTransfer } from "./lib/benchSubstitutionCore";
+import { executePlannedRow } from "./lib/executePlannedRow";
 import {
   buildSubstitutionPlanOrderAfterInsert,
   listEnrichedSubstitutionPlans,
@@ -16,38 +16,6 @@ import {
 } from "./lib/substitutionPlanRows";
 import { throwIfUnavailable } from "./lib/matchPlayerAvailability";
 import { assertCanExecutePlannedSubstitution } from "./lib/substitutionPlanGuards";
-
-async function applyPlannedPositionSwap(
-  ctx: MutationCtx,
-  matchId: Id<"matches">,
-  playerAId: Id<"players">,
-  playerBId: Id<"players">
-) {
-  const mpA = await ctx.db
-    .query("matchPlayers")
-    .withIndex("by_match_player", (q) =>
-      q.eq("matchId", matchId).eq("playerId", playerAId)
-    )
-    .first();
-  const mpB = await ctx.db
-    .query("matchPlayers")
-    .withIndex("by_match_player", (q) =>
-      q.eq("matchId", matchId).eq("playerId", playerBId)
-    )
-    .first();
-
-  if (!mpA || !mpB) {
-    throw new Error("Speler zit niet in deze wedstrijd");
-  }
-  if (!mpA.onField || !mpB.onField) {
-    throw new Error("Beide spelers moeten echt op het veld staan");
-  }
-
-  const slotA = mpA.fieldSlotIndex;
-  const slotB = mpB.fieldSlotIndex;
-  await ctx.db.patch(mpA._id, { fieldSlotIndex: slotB });
-  await ctx.db.patch(mpB._id, { fieldSlotIndex: slotA });
-}
 
 export const listForMatch = query({
   args: { matchId: v.id("matches") },
@@ -378,29 +346,9 @@ export const executePlanItem = mutation({
       throw new Error("Alleen de wedstrijdleider mag wissels uitvoeren");
     }
 
-    if ((plan.kind ?? "substitution") === "positionSwap") {
-      await applyPlannedPositionSwap(
-        ctx,
-        plan.matchId,
-        plan.playerOutId,
-        plan.playerInId
-      );
-    } else {
-      await applyBenchSubstitutionWithSlotTransfer(ctx, {
-        matchId: plan.matchId,
-        playerOutId: plan.playerOutId,
-        playerInId: plan.playerInId,
-        correlationId: args.correlationId,
-        commandType: "EXECUTE_SUBSTITUTION_PLAN",
-        reconcilePlan: false,
-      });
-    }
-
-    const now = Date.now();
-    await ctx.db.patch(args.planId, {
-      status: "executed",
-      executedAt: now,
-      updatedAt: now,
+    await executePlannedRow(ctx, plan, {
+      commandType: "EXECUTE_SUBSTITUTION_PLAN",
+      correlationId: args.correlationId,
     });
   }),
 });

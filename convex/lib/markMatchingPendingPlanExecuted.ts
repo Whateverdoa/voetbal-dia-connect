@@ -3,7 +3,8 @@
  * pending plan row executed so the planner projection stays in sync.
  */
 import type { MutationCtx } from "../_generated/server";
-import type { Id } from "../_generated/dataModel";
+import { isHalftimePlanRow } from "./halftimePlan";
+import type { Doc, Id } from "../_generated/dataModel";
 
 export async function markMatchingPendingPlanExecuted(
   ctx: MutationCtx,
@@ -12,6 +13,8 @@ export async function markMatchingPendingPlanExecuted(
     playerOutId: Id<"players">;
     playerInId: Id<"players">;
     kind?: "substitution" | "positionSwap";
+    match?: Doc<"matches">;
+    onlyHalftime?: boolean;
   }
 ): Promise<Id<"substitutionPlans"> | null> {
   const kind = args.kind ?? "substitution";
@@ -25,12 +28,16 @@ export async function markMatchingPendingPlanExecuted(
     .filter((row) => (row.kind ?? "substitution") === kind)
     .filter(
       (row) =>
-        row.playerOutId === args.playerOutId &&
-        row.playerInId === args.playerInId
+        (row.playerOutId === args.playerOutId && row.playerInId === args.playerInId) ||
+        (kind === "positionSwap" && row.playerOutId === args.playerInId && row.playerInId === args.playerOutId)
     )
     .sort((a, b) => a.sequence - b.sequence);
 
-  const match = pending[0];
+  const activeMatch = args.match;
+  const halftime = activeMatch?.status === "halftime"
+    ? pending.find((row) => isHalftimePlanRow(activeMatch, row))
+    : undefined;
+  const match = halftime ?? (args.onlyHalftime ? undefined : pending[0]);
   if (!match) return null;
 
   const now = Date.now();

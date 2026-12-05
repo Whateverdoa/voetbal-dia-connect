@@ -141,6 +141,12 @@ export function useSubstitutionPlanActions(matchId: Id<"matches">) {
     return run(`timing-${String(planId)}`, () => updatePlanItem(body));
   };
 
+  const updatePlayers = (
+    planId: Id<"substitutionPlans">,
+    playerOutId: Id<"players">,
+    playerInId: Id<"players">
+  ) => run(String(planId), () => updatePlanItem({ planId, playerOutId, playerInId }));
+
   return {
     error,
     busy,
@@ -153,5 +159,6 @@ export function useSubstitutionPlanActions(matchId: Id<"matches">) {
     execute,
     clearPending,
     updateTiming,
+    updatePlayers,
   };
 }

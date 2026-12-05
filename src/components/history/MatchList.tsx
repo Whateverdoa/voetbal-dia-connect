@@ -3,6 +3,7 @@
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { compareSeasonHistory } from "@/convex/lib/matchHistoryOrder";
 import { Target } from "lucide-react";
 import { HistoryMatchCard } from "./HistoryMatchCard";
 
@@ -37,12 +38,14 @@ export function MatchList({ teamId, seasonKey }: MatchListProps) {
     );
   }
 
+  const newestFirst = [...matches].sort((left, right) => compareSeasonHistory(right, left));
+
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold text-gray-900">
         Wedstrijden {seasonKey} ({matches.length})
       </h2>
-      {matches.map((match) => (
+      {newestFirst.map((match) => (
         <HistoryMatchCard key={match.id} match={match} />
       ))}
     </section>

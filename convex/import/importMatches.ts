@@ -8,6 +8,7 @@ import { mutation } from "../_generated/server";
 import { v } from "convex/values";
 import { generatePublicCode } from "../seed/helpers";
 import { requireAdminOrOps } from "../lib/opsAuth";
+import { resolveImportedMatchPeriods } from "./importedMatchPeriods";
 
 export const importMatchBatch = mutation({
   args: {
@@ -65,6 +66,10 @@ export const importMatchBatch = mutation({
     const existingKeys = new Set(
       existing.map((match) => `${match.opponent}|${match.scheduledAt}`),
     );
+    const quarterCount = resolveImportedMatchPeriods({
+      teamSlug: team.slug,
+      teamName: team.name,
+    }) ?? 4;
 
     const details = [];
     let created = 0;
@@ -90,8 +95,8 @@ export const importMatchBatch = mutation({
           isHome: match.isHome,
           scheduledAt,
           status: isFinished ? "finished" : "scheduled",
-          currentQuarter: isFinished ? 4 : 1,
-          quarterCount: 4,
+          currentQuarter: isFinished ? quarterCount : 1,
+          quarterCount,
           homeScore: match.homeScore ?? 0,
           awayScore: match.awayScore ?? 0,
           showLineup: false,

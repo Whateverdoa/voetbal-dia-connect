@@ -8,6 +8,7 @@ import { v } from "convex/values";
 import { requireAdminOrOps } from "../lib/opsAuth";
 import { seasonKeyFromMs } from "../lib/season";
 import { generatePublicCode } from "../seed/helpers";
+import { resolveImportedMatchPeriods } from "./importedMatchPeriods";
 
 /**
  * Upsert a staged Sportlink fixture into matches by sportlinkWedstrijdcode.
@@ -81,6 +82,10 @@ export const upsertBySportlinkCode = mutation({
     }
 
     const publicCode = generatePublicCode();
+    const quarterCount = resolveImportedMatchPeriods({
+      teamSlug: team.slug,
+      teamName: team.name,
+    }) ?? 4;
     const matchId = await ctx.db.insert("matches", {
       teamId: team._id,
       publicCode,
@@ -90,8 +95,8 @@ export const upsertBySportlinkCode = mutation({
       seasonKey,
       sportlinkWedstrijdcode: code,
       status: finished ? "finished" : "scheduled",
-      currentQuarter: finished ? 4 : 1,
-      quarterCount: 4,
+      currentQuarter: finished ? quarterCount : 1,
+      quarterCount,
       homeScore: finished ? (args.homeScore ?? 0) : 0,
       awayScore: finished ? (args.awayScore ?? 0) : 0,
       showLineup: false,

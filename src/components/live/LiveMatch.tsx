@@ -90,7 +90,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           isLive
             ? "bg-gradient-to-b from-[#237A48] to-[#14532D]"
             : isHalftime
-            ? "bg-gradient-to-b from-[#A16207] to-[#854D0E]"
+            ? "bg-gradient-to-b from-[#B84A0D] to-[#963607]"
             : isFinished
             ? "bg-gradient-to-b from-[#64746D] to-[#47554E]"
             : "bg-gradient-to-b from-[#365B80] to-[#28445F]"

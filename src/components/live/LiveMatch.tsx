@@ -101,7 +101,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           <div className="flex flex-col items-center gap-3 mb-4">
             <div className="flex items-center gap-2">
               {isLive && (
-                <span className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
                   LIVE
                   <MatchClock
@@ -117,7 +117,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                 </span>
               )}
               {isHalftime && (
-                <span className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   RUST
                   <MatchClock
                     currentQuarter={match.currentQuarter}
@@ -130,7 +130,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                 </span>
               )}
               {isFinished && (
-                <span className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   AFGELOPEN
                   <MatchClock
                     currentQuarter={match.currentQuarter}
@@ -153,7 +153,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                 </span>
               )}
               {isScheduled && (
-                <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   NOG NIET BEGONNEN
                 </span>
               )}

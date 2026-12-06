@@ -76,9 +76,9 @@ describe("projectSubstitutionMoments", () => {
 
     expect(moments.map((m) => m.label)).toEqual([
       "Begin",
-      "K1 · min ~10",
-      "K1 · min ~12",
-      "K1 · min ~13",
+      "Kwart 1 · min ~10",
+      "Kwart 1 · min ~12",
+      "Kwart 1 · min ~13",
     ]);
     expect(fieldNames(moments[0]!.onField)).toEqual(["A", "B", "Keeper"]);
     expect(fieldNames(moments[1]!.onField)).toEqual(["B", "C", "Keeper"]);
@@ -116,7 +116,7 @@ describe("projectSubstitutionMoments", () => {
     );
 
     expect(moments).toHaveLength(2);
-    expect(moments[1]!.label).toBe("H1 · min ~5");
+    expect(moments[1]!.label).toBe("Eerste helft · min ~5");
     expect(slotOf(moments[1]!.onField, "a")).toBe(2);
     expect(slotOf(moments[1]!.onField, "b")).toBe(1);
   });
@@ -133,7 +133,7 @@ describe("projectSubstitutionMoments", () => {
 
     expect(moments.map((m) => m.label)).toEqual([
       "Begin",
-      "K1 · min ~10",
+      "Kwart 1 · min ~10",
       "Nog zonder tijdstip",
     ]);
     expect(fieldNames(moments[2]!.onField)).toEqual(["C", "D", "Keeper"]);

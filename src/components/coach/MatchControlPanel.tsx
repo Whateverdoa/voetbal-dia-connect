@@ -315,6 +315,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
             />
             <GoalEnrichmentPanel
               matchId={match._id}
+              quarterCount={match.quarterCount}
               events={match.events}
               players={match.players}
               teamName={match.teamName}
@@ -350,6 +351,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
             />
             <GoalEnrichmentPanel
               matchId={match._id}
+              quarterCount={match.quarterCount}
               events={match.events}
               players={match.players}
               teamName={match.teamName}

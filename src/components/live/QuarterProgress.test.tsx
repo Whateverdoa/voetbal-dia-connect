@@ -4,7 +4,7 @@ import { QuarterProgress } from './QuarterProgress';
 
 describe('QuarterProgress', () => {
   describe('Quarter Labels (4 quarters)', () => {
-    it('renders Q1-Q4 labels for 4 quarter format', () => {
+    it('renders Kwart 1–4 labels for 4 quarter format', () => {
       render(
         <QuarterProgress
           currentQuarter={1}
@@ -12,13 +12,13 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      expect(screen.getByText('Q1')).toBeInTheDocument();
-      expect(screen.getByText('Q2')).toBeInTheDocument();
-      expect(screen.getByText('Q3')).toBeInTheDocument();
-      expect(screen.getByText('Q4')).toBeInTheDocument();
+      expect(screen.getByText('Kwart 1')).toBeInTheDocument();
+      expect(screen.getByText('Kwart 2')).toBeInTheDocument();
+      expect(screen.getByText('Kwart 3')).toBeInTheDocument();
+      expect(screen.getByText('Kwart 4')).toBeInTheDocument();
     });
 
-    it('does not render H1/H2 for 4 quarter format', () => {
+    it('does not render half labels for 4 quarter format', () => {
       render(
         <QuarterProgress
           currentQuarter={1}
@@ -26,13 +26,13 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      expect(screen.queryByText('H1')).not.toBeInTheDocument();
-      expect(screen.queryByText('H2')).not.toBeInTheDocument();
+      expect(screen.queryByText('Eerste helft')).not.toBeInTheDocument();
+      expect(screen.queryByText('Tweede helft')).not.toBeInTheDocument();
     });
   });
 
   describe('Half Labels (2 halves)', () => {
-    it('renders H1-H2 labels for 2 half format', () => {
+    it('renders both full half labels for 2 half format', () => {
       render(
         <QuarterProgress
           currentQuarter={1}
@@ -40,11 +40,11 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      expect(screen.getByText('H1')).toBeInTheDocument();
-      expect(screen.getByText('H2')).toBeInTheDocument();
+      expect(screen.getByText('Eerste helft')).toBeInTheDocument();
+      expect(screen.getByText('Tweede helft')).toBeInTheDocument();
     });
 
-    it('does not render Q1-Q4 for 2 half format', () => {
+    it('does not render quarter labels for 2 half format', () => {
       render(
         <QuarterProgress
           currentQuarter={1}
@@ -52,8 +52,8 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      expect(screen.queryByText('Q1')).not.toBeInTheDocument();
-      expect(screen.queryByText('Q4')).not.toBeInTheDocument();
+      expect(screen.queryByText('Kwart 1')).not.toBeInTheDocument();
+      expect(screen.queryByText('Kwart 4')).not.toBeInTheDocument();
     });
   });
 
@@ -73,7 +73,7 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      const q2Circle = getCircle('Q2');
+      const q2Circle = getCircle('Kwart 2');
       expect(q2Circle).toHaveClass('ring-2');
       expect(q2Circle).toHaveClass('text-dia-black');
     });
@@ -86,7 +86,7 @@ describe('QuarterProgress', () => {
           status="halftime"
         />
       );
-      const q2Circle = getCircle('Q2');
+      const q2Circle = getCircle('Kwart 2');
       expect(q2Circle).toHaveClass('ring-2');
       expect(q2Circle).toHaveClass('text-orange-600');
     });
@@ -99,8 +99,8 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      const q1Circle = getCircle('Q1');
-      const q2Circle = getCircle('Q2');
+      const q1Circle = getCircle('Kwart 1');
+      const q2Circle = getCircle('Kwart 2');
       expect(q1Circle).toHaveClass('bg-white/30');
       expect(q2Circle).toHaveClass('bg-white/30');
     });
@@ -113,8 +113,8 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      const q3Circle = getCircle('Q3');
-      const q4Circle = getCircle('Q4');
+      const q3Circle = getCircle('Kwart 3');
+      const q4Circle = getCircle('Kwart 4');
       expect(q3Circle).toHaveClass('bg-white/10', 'text-white/50');
       expect(q4Circle).toHaveClass('bg-white/10', 'text-white/50');
     });
@@ -135,7 +135,7 @@ describe('QuarterProgress', () => {
           status="scheduled"
         />
       );
-      const q1Circle = getCircle('Q1');
+      const q1Circle = getCircle('Kwart 1');
       expect(q1Circle).toHaveClass('bg-white/10', 'text-white/50');
     });
 
@@ -147,7 +147,7 @@ describe('QuarterProgress', () => {
           status="lineup"
         />
       );
-      const q1Circle = getCircle('Q1');
+      const q1Circle = getCircle('Kwart 1');
       expect(q1Circle).toHaveClass('bg-white/10', 'text-white/50');
     });
 
@@ -159,8 +159,8 @@ describe('QuarterProgress', () => {
           status="finished"
         />
       );
-      const q1Circle = getCircle('Q1');
-      const q4Circle = getCircle('Q4');
+      const q1Circle = getCircle('Kwart 1');
+      const q4Circle = getCircle('Kwart 4');
       // All should be "past" style when finished
       expect(q1Circle).toHaveClass('bg-white/30');
       expect(q4Circle).toHaveClass('bg-white/30');
@@ -177,7 +177,7 @@ describe('QuarterProgress', () => {
         />
       );
       // Should have 3 connector lines for 4 quarters
-      const connectors = container.querySelectorAll('.w-4.h-0\\.5');
+      const connectors = container.querySelectorAll('.w-2.h-0\\.5');
       expect(connectors.length).toBe(3);
     });
 
@@ -189,7 +189,7 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      const connectors = container.querySelectorAll('.w-4.h-0\\.5');
+      const connectors = container.querySelectorAll('.w-2.h-0\\.5');
       expect(connectors.length).toBe(1);
     });
   });
@@ -203,9 +203,9 @@ describe('QuarterProgress', () => {
           status="live"
         />
       );
-      const labelElement = screen.getByText('Q1');
+      const labelElement = screen.getByText('Kwart 1');
       const circle = labelElement.closest('.rounded-full');
-      expect(circle).toHaveClass('w-10', 'h-10', 'rounded-full');
+      expect(circle).toHaveClass('w-12', 'h-10', 'rounded-full');
     });
   });
 

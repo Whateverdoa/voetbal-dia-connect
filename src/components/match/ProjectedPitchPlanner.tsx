@@ -5,6 +5,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { Formation } from "@/lib/formations/types";
 import { FIELDS } from "@/lib/fieldConfig";
 import type { PitchLayout } from "@/lib/halfPitchLayout";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import type { QuarterPreviewProjection } from "@/lib/substitutions/projectSubstitutionPlan";
 import { PitchBench } from "./PitchBench";
 import { ProjectedPlannerPitch } from "./ProjectedPlannerPitch";
@@ -38,14 +39,6 @@ interface ProjectedPitchPlannerProps {
     playerBId: Id<"players">,
     targetMinute?: number
   ) => Promise<boolean>;
-}
-
-function periodButtonLabel(quarterCount: number, quarter: number): string {
-  return quarterCount === 2 ? `H${quarter}` : `K${quarter}`;
-}
-
-function periodLabel(quarterCount: number): string {
-  return quarterCount === 2 ? "helft" : "kwart";
 }
 
 export function ProjectedPitchPlanner({
@@ -162,7 +155,7 @@ export function ProjectedPitchPlanner({
                     : "border-gray-300 bg-white text-gray-700"
               }`}
             >
-              {periodButtonLabel(quarterCount, quarter)}
+              {formatMatchPeriod(quarter, quarterCount)}
             </button>
           )
         )}
@@ -171,10 +164,9 @@ export function ProjectedPitchPlanner({
       {fill ? null : (
         <div className="rounded-xl bg-dia-green-light p-3 text-sm text-dia-black">
           <span className="font-semibold">
-            Planweergave {periodLabel(quarterCount)} {selectedQuarter}:
+            Planweergave · {formatMatchPeriod(selectedQuarter, quarterCount)}
           </span>{" "}
-          dit veld toont de virtuele situatie volgens de openstaande regels in
-          dit {periodLabel(quarterCount)}.
+          Dit veld toont de verwachte opstelling volgens het wisselplan.
         </div>
       )}
 
@@ -182,7 +174,7 @@ export function ProjectedPitchPlanner({
         <div className={`rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 ${fill ? "shrink-0" : ""}`}>
           {quarterlessPendingCount} openstaande{" "}
           {quarterlessPendingCount === 1 ? "regel telt" : "regels tellen"} niet
-          mee in deze kwartweergave omdat er nog geen kwart/helft is gekozen.
+          mee in deze planweergave omdat er nog geen periode is gekozen.
         </div>
       )}
 

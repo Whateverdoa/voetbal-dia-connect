@@ -3,13 +3,13 @@ import {
   runProjection,
   type ProjectedPlanWarning,
 } from "./projectSubstitutionPlan";
-import { periodWord } from "./presentPlanAdapters";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 export type SubstitutionMomentId = string;
 
 export interface SubstitutionMoment {
   id: SubstitutionMomentId;
-  /** Short Dutch label for the sidebar button, e.g. "Begin" or "K2 · min ~10". */
+  /** Dutch label for the sidebar button, e.g. "Begin" or "Kwart 2 · min ~10". */
   label: string;
   /** Plan rows that fire at this moment (empty for the kickoff snapshot). */
   rows: SubstitutionPlanRow[];
@@ -89,13 +89,11 @@ function momentLabel(
   if (row.targetQuarter == null && row.targetMinute == null) {
     return "Nog zonder tijdstip";
   }
-  const period = periodWord(quarterCount);
-  const short = quarterCount === 2 ? "H" : "K";
   if (row.targetQuarter != null && row.targetMinute != null) {
-    return `${short}${row.targetQuarter} · min ~${row.targetMinute}`;
+    return `${formatMatchPeriod(row.targetQuarter, quarterCount)} · min ~${row.targetMinute}`;
   }
   if (row.targetQuarter != null) {
-    return `Start ${period} ${row.targetQuarter}`;
+    return `Start ${formatMatchPeriod(row.targetQuarter, quarterCount).toLowerCase()}`;
   }
   return `Min ~${row.targetMinute}`;
 }

@@ -7,6 +7,7 @@ import { formatMatchDate } from "@/types/publicMatch";
 import { PublicRefereeLabel } from "@/components/PublicRefereeLabel";
 import { TeamLogo } from "@/components/TeamLogo";
 import { resolveLogoUrl } from "@/lib/logos";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import {
   browserListGroup,
   isScheduledKickoffOverdue,
@@ -35,7 +36,7 @@ export function MatchBrowserCard({ match, now = Date.now() }: Props) {
       <div className="flex flex-col gap-0.5">
         <span className="text-[11px] font-bold uppercase tracking-wide text-dia-black">Live</span>
         <span className="text-[10px] text-gray-500">
-          {match.status === "halftime" ? "Rust" : `K${match.currentQuarter}`}
+          {match.status === "halftime" ? "Rust" : formatMatchPeriod(match.currentQuarter, match.quarterCount)}
         </span>
       </div>
     ) : listGroup === "scheduled" && match.scheduledAt ? (

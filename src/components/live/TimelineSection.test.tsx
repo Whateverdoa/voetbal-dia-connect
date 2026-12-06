@@ -13,12 +13,36 @@ function buildEvent(overrides: Partial<MatchEvent> = {}): MatchEvent {
 }
 
 describe("TimelineSection", () => {
+  it.each([
+    { quarterCount: 2, nextStart: "Tweede helft gestart", firstEnd: "Einde eerste helft" },
+    { quarterCount: 4, nextStart: "Kwart 2 gestart", firstEnd: "Einde kwart 1" },
+  ])("describes period changes for the $quarterCount-period format", ({ quarterCount, nextStart, firstEnd }) => {
+    render(
+      <TimelineSection
+        teamName="Testteam"
+        opponentName="Testclub"
+        isScheduled={false}
+        quarterCount={quarterCount}
+        events={[
+          buildEvent({ type: "quarter_start", _id: "start-1" }),
+          buildEvent({ type: "quarter_end", _id: "end-1" }),
+          buildEvent({ type: "quarter_start", quarter: 2, _id: "start-2" }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Wedstrijd gestart")).toBeInTheDocument();
+    expect(screen.getByText(firstEnd)).toBeInTheDocument();
+    expect(screen.getByText(nextStart)).toBeInTheDocument();
+  });
+
   it("shows game minute and wall-clock for public timeline", () => {
     render(
       <TimelineSection
         teamName="DIA JO12-1"
         opponentName="SCO JO12-2"
         isScheduled={false}
+        quarterCount={4}
         events={[buildEvent({ displayMinute: 23 })]}
       />
     );
@@ -33,6 +57,7 @@ describe("TimelineSection", () => {
         teamName="DIA JO12-1"
         opponentName="SCO JO12-2"
         isScheduled={false}
+        quarterCount={4}
         events={[buildEvent({ displayMinute: 60, displayExtraMinute: 2 })]}
       />
     );
@@ -46,6 +71,7 @@ describe("TimelineSection", () => {
         teamName="DIA JO12-1"
         opponentName="SCO JO12-2"
         isScheduled={false}
+        quarterCount={4}
         events={[
           buildEvent({
             type: "sub_out",
@@ -67,6 +93,7 @@ describe("TimelineSection", () => {
         teamName="DIA JO12-1"
         opponentName="SCO JO12-2"
         isScheduled={false}
+        quarterCount={4}
         events={[
           buildEvent({
             type: "goal",
@@ -88,6 +115,7 @@ describe("TimelineSection", () => {
         teamName="DIA JO12-1"
         opponentName="SCO JO12-2"
         isScheduled={false}
+        quarterCount={4}
         events={[buildEvent({ type: "goal", isOpponentGoal: true })]}
       />
     );
@@ -101,6 +129,7 @@ describe("TimelineSection", () => {
         teamName="DIA JO13-2"
         opponentName="TSC O13-2"
         isScheduled={false}
+        quarterCount={4}
         events={[
           buildEvent({
             type: "goal",

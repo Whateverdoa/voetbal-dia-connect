@@ -54,7 +54,11 @@ describe("quarterEndReminder", () => {
     expect(getExtraMinutesPastNominal(16 * 60 * 1000, 15 * 60 * 1000)).toBe(1);
   });
 
-  it("uses helft wording for two-half matches", () => {
-    expect(buildQuarterReminderMessage("nominal", 1, 2)).toContain("Helft 1");
+  it.each([
+    { currentQuarter: 1, quarterCount: 2, message: "Eerste helft is af — tik op Einde eerste helft" },
+    { currentQuarter: 2, quarterCount: 2, message: "Tweede helft is af — beëindig de wedstrijd" },
+    { currentQuarter: 3, quarterCount: 4, message: "Kwart 3 is af — tik op Einde kwart 3" },
+  ])("uses the period and corresponding action in the clock reminder", ({ currentQuarter, quarterCount, message }) => {
+    expect(buildQuarterReminderMessage("nominal", currentQuarter, quarterCount)).toBe(message);
   });
 });

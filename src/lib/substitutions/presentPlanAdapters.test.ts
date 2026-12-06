@@ -81,7 +81,7 @@ describe("presentPlanAdapters", () => {
     ).toBe("Jan ↔ Piet");
     expect(
       timingLabel({ targetQuarter: 1, targetMinute: 8 }, 2)
-    ).toBe("helft 1 · min ~8");
+    ).toBe("Eerste helft · min ~8");
   });
 
   it("appends shirt numbers when a lookup is provided", () => {

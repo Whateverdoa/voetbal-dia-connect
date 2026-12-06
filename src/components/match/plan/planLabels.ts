@@ -1,5 +1,5 @@
 import { firstNameOf, formatFieldLabel } from "@/lib/cards/formatCardName";
-import { periodChipLabel } from "@/lib/substitutions/suggestPeriodFromMinute";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import { planKindLabel } from "@/lib/substitutions/presentPlanAdapters";
 import type {
   MatchPlayer,
@@ -16,18 +16,14 @@ export function names(players: MatchPlayer[]): string {
         .join(", ");
 }
 
-export function periodWord(quarterCount: number): string {
-  return quarterCount === 2 ? "helft" : "kwart";
-}
-
-/** Compact timing for narrow list rows (e.g. "H1 · ~8.5"). */
+/** Timing for plan rows with an optional match minute. */
 export function timingLabel(
   row: SubstitutionPlanRow,
   quarterCount: number
 ): string {
   const chip =
     row.targetQuarter != null
-      ? periodChipLabel(row.targetQuarter, quarterCount)
+      ? formatMatchPeriod(row.targetQuarter, quarterCount)
       : null;
   if (chip != null && row.targetMinute != null) {
     return `${chip} · ~${row.targetMinute}`;

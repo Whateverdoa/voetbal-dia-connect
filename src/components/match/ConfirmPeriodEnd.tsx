@@ -1,24 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { formatMatchPeriod, matchPeriodWord } from "@/lib/matchPeriodLabels";
 
 export function ConfirmPeriodEnd({
   isFinalSegment,
-  periodLabel,
   currentQuarter,
+  quarterCount,
   isLoading,
   onCancel,
   onConfirm,
 }: {
   isFinalSegment: boolean;
-  periodLabel: "helft" | "kwart";
   currentQuarter: number;
+  quarterCount: number;
   isLoading: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const [canConfirm, setCanConfirm] = useState(false);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const periodLabel = formatMatchPeriod(currentQuarter, quarterCount).toLowerCase();
+  const periodSubject = matchPeriodWord(quarterCount) === "helft" ? `de ${periodLabel}` : periodLabel;
 
   useEffect(() => {
     cancelButtonRef.current?.focus();
@@ -32,7 +35,7 @@ export function ConfirmPeriodEnd({
       <p role="alert" className="px-1 text-center text-sm font-medium text-gray-800">
         {isFinalSegment
           ? "Is de wedstrijd echt afgelopen?"
-          : `Wil je ${periodLabel} ${currentQuarter} beëindigen?`}
+          : `Wil je ${periodSubject} beëindigen?`}
       </p>
       {!isFinalSegment && (
         <p className="px-1 text-center text-sm text-gray-600">

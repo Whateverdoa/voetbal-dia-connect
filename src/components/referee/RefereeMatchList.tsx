@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { TeamLogo } from "@/components/TeamLogo";
 import { resolveLogoUrl } from "@/lib/logos";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 interface RefereeMatch {
   id: string;
@@ -99,7 +100,7 @@ function MatchCard({ match }: { match: RefereeMatch }) {
         {match.startedAt && (
           <span className="opacity-70">
             {match.status === "live"
-              ? `Kwart ${match.currentQuarter}`
+              ? formatMatchPeriod(match.currentQuarter, match.quarterCount)
               : match.status === "halftime"
                 ? "Rust"
                 : ""}

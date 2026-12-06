@@ -6,6 +6,7 @@ import { BreakClock } from "@/components/match/BreakClock";
 import { QuarterEndReminderBanner } from "@/components/match/QuarterEndReminderBanner";
 import { StoppageControls } from "@/components/match/StoppageControls";
 import { ConfirmPeriodEnd } from "@/components/match/ConfirmPeriodEnd";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 type RefereeClockPanelProps = {
   matchId: Id<"matches">;
@@ -62,7 +63,7 @@ export function RefereeClockPanel({
   const isHalftime = status === "halftime";
   const isFinished = status === "finished";
   const isScheduled = status === "scheduled" || status === "lineup";
-  const quarterLabel = quarterCount === 2 ? "helft" : "kwart";
+  const periodLabel = formatMatchPeriod(currentQuarter, quarterCount).toLowerCase();
 
   return (
     <div className="space-y-2.5">
@@ -98,8 +99,8 @@ export function RefereeClockPanel({
           <ConfirmPeriodEnd
             key={`${matchId}:${currentQuarter}:${quarterCount}`}
             isFinalSegment={isFinalSegment}
-            periodLabel={quarterLabel}
             currentQuarter={currentQuarter}
+            quarterCount={quarterCount}
             isLoading={isLoading}
             onCancel={() => onSetEndPeriodConfirm(false)}
             onConfirm={() => {
@@ -126,7 +127,7 @@ export function RefereeClockPanel({
                 ? "Bezig..."
                 : isFinalSegment
                   ? "Einde match"
-                  : `Einde ${quarterLabel} ${currentQuarter}`}
+                  : `Einde ${periodLabel}`}
             </button>
           </div>
         ))}
@@ -144,7 +145,7 @@ export function RefereeClockPanel({
             disabled={isLoading}
             className="w-full min-h-[52px] rounded-xl bg-dia-green py-3.5 text-base font-bold text-white shadow-lg transition-transform hover:bg-dia-green-dark disabled:opacity-50 active:scale-[0.98] sm:min-h-[64px] sm:py-5 sm:text-xl"
           >
-            {isLoading ? "Bezig..." : `Start ${quarterLabel} ${currentQuarter}`}
+            {isLoading ? "Bezig..." : `Start ${periodLabel}`}
           </button>
         </div>
       )}

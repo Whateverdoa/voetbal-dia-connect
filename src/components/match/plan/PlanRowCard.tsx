@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { SubstitutionPlanRow } from "@/components/match/types";
 import { rowBadge, rowBadgeClass, rowLabel, timingLabel } from "./planLabels";
-import {
-  periodChipLabel,
-  suggestPeriodFromMinute,
-} from "@/lib/substitutions/suggestPeriodFromMinute";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
+import { suggestPeriodFromMinute } from "@/lib/substitutions/suggestPeriodFromMinute";
 
 interface PlanRowCardProps {
   row: SubstitutionPlanRow;
@@ -126,7 +124,7 @@ export function PlanRowCard({
           {canEditPlan && onUpdateTiming ? (
             <>
               <div
-                className="flex gap-1"
+                className="flex flex-wrap gap-1"
                 role="group"
                 aria-label={
                   quarterCount === 2
@@ -149,7 +147,7 @@ export function PlanRowCard({
                             : "border border-gray-200 bg-white text-gray-700"
                         }`}
                       >
-                        {periodChipLabel(period, quarterCount)}
+                        {formatMatchPeriod(period, quarterCount)}
                       </button>
                     );
                   }
@@ -189,7 +187,7 @@ export function PlanRowCard({
                   onClick={() => void saveSuggestedHalf()}
                   className="shrink-0 rounded-lg bg-dia-green px-2.5 text-sm font-semibold text-white min-h-[44px] disabled:opacity-50"
                 >
-                  Ook {periodChipLabel(suggestedQuarter!, quarterCount)}
+                  Ook {formatMatchPeriod(suggestedQuarter!, quarterCount).toLowerCase()}
                 </button>
               ) : null}
             </>
@@ -229,9 +227,9 @@ export function PlanRowCard({
 
       {canEditPlan && onUpdateTiming ? (
         <p className="text-xs text-gray-500">
-          H1/H2 = helft in het plan zetten (nog geen echte wissel).
+          Tik op een periode om die in het plan op te slaan.
           {canSaveSuggestedHalf
-            ? ` Minuut ${parsedMinute} hoort bij ${periodChipLabel(suggestedQuarter!, quarterCount)}.`
+            ? ` Voor minuut ${parsedMinute} is ${formatMatchPeriod(suggestedQuarter!, quarterCount).toLowerCase()} voorgesteld.`
             : ""}
           {!canPressExecute
             ? " Tijdens de wedstrijd verschijnt “Wissel uitvoeren”."

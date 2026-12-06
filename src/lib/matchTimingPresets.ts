@@ -12,19 +12,19 @@ export const MATCH_TIMING_PRESETS: Record<
   q4_15: {
     quarterCount: 4,
     regulationDurationMinutes: 60,
-    label: "4×15 min",
+    label: "4 kwarten van 15 min",
     hint: "Pauzes: 3 min na kwart 1 en 3, 15 min na kwart 2.",
   },
   h2_30: {
     quarterCount: 2,
     regulationDurationMinutes: 60,
-    label: "2×30 min",
+    label: "2 helften van 30 min",
     hint: "Rust tussendoor: in principe ca. 15 min.",
   },
   h2_45: {
     quarterCount: 2,
     regulationDurationMinutes: 90,
-    label: "2×45 min",
+    label: "2 helften van 45 min",
     hint: "Rust tussendoor: in principe ca. 15 min.",
   },
 };

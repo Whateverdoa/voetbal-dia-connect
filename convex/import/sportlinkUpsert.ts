@@ -8,6 +8,7 @@ import { v } from "convex/values";
 import { requireAdminOrOps } from "../lib/opsAuth";
 import { seasonKeyFromMs } from "../lib/season";
 import { generatePublicCode } from "../seed/helpers";
+import { getSportlinkMatchIdentifiers } from "../lib/sportlinkMatchIdentity";
 
 /**
  * Upsert a staged Sportlink fixture into matches by sportlinkWedstrijdcode.
@@ -19,6 +20,7 @@ export const upsertBySportlinkCode = mutation({
     dryRun: v.optional(v.boolean()),
     teamSlug: v.string(),
     sportlinkWedstrijdcode: v.string(),
+    sportlinkWedstrijdnummer: v.optional(v.string()),
     opponent: v.string(),
     isHome: v.boolean(),
     scheduledAt: v.number(),
@@ -40,6 +42,7 @@ export const upsertBySportlinkCode = mutation({
     const dryRun = args.dryRun ?? true;
     const code = args.sportlinkWedstrijdcode.trim();
     if (!code) throw new Error("sportlinkWedstrijdcode is verplicht");
+    const { sportlinkWedstrijdnummer } = getSportlinkMatchIdentifiers(args);
 
     const team = await ctx.db
       .query("teams")
@@ -64,6 +67,7 @@ export const upsertBySportlinkCode = mutation({
           seasonKey,
           opponent: args.opponent.trim(),
           isHome: args.isHome,
+          ...(sportlinkWedstrijdnummer ? { sportlinkWedstrijdnummer } : {}),
           ...(finished
             ? {
                 status: "finished" as const,
@@ -89,6 +93,7 @@ export const upsertBySportlinkCode = mutation({
       scheduledAt: args.scheduledAt,
       seasonKey,
       sportlinkWedstrijdcode: code,
+      ...(sportlinkWedstrijdnummer ? { sportlinkWedstrijdnummer } : {}),
       status: finished ? "finished" : "scheduled",
       currentQuarter: finished ? 4 : 1,
       quarterCount: 4,

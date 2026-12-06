@@ -7,6 +7,7 @@ export const api = {
     verifyCoachAccess: "matches:verifyCoachAccess",
     getByPublicCode: "matches:getByPublicCode",
     getForCoach: "matches:getForCoach",
+    getForReferee: "matches:getForReferee",
     listByTeam: "matches:listByTeam",
     getPlayingTime: "matches:getPlayingTime",
     getSuggestedSubstitutions: "matches:getSuggestedSubstitutions",

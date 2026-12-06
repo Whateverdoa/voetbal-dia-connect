@@ -46,6 +46,7 @@ const boardMatches = [
     isHome: false,
     status: "finished",
     publicCode: "BBB222",
+    sportlinkWedstrijdnummer: "8654321",
     scheduledAt: matchDayOne,
     currentQuarter: 2,
     quarterCount: 4,
@@ -232,6 +233,23 @@ describe("AssignmentBoard", () => {
 
     fireEvent.click(action);
     expect(screen.getByRole("dialog", { name: "VR1" })).toBeVisible();
+  });
+
+  it("shows a finished match handoff and cards in the authenticated admin panel", () => {
+    const readQuery = mockUseQuery.getMockImplementation()!;
+    mockUseQuery.mockImplementation((...args) =>
+      args[0] === api.matches.getForReferee
+        ? { events: [{ _id: "card-1", type: "yellow_card", displayMinute: 19, playerName: "Testspeler" }] } as never
+        : readQuery(...args),
+    );
+    render(<AssignmentBoard />);
+    fireEvent.click(screen.getByRole("button", { name: "Open JO11-1 @ Gilze" }));
+
+    expect(mockUseQuery).toHaveBeenCalledWith(api.matches.getForReferee, { matchId: "match-2" });
+    const form = within(screen.getByRole("region", { name: "KNVB-wedstrijdformulier" }));
+    expect(form.getByText("8654321")).toBeVisible();
+    expect(form.getByText(/19′ · JO11-1 · Testspeler/)).toBeVisible();
+    expect(form.getByRole("link", { name: /Open Sportlink Club/ })).toBeVisible();
   });
 
   it("saves a new referee assignment and can reset pending field changes", async () => {

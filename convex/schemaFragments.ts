@@ -69,6 +69,7 @@ export const wedstrijdenTable = defineTable({
   thuisteamLogo: v.optional(v.string()),
   uitteamLogo: v.optional(v.string()),
   sportlink_wedstrijdcode: v.optional(v.string()),
+  sportlink_wedstrijdnummer: v.optional(v.string()),
 })
   .index("by_voetbalassist_id", ["voetbalassist_id"])
   .index("by_datum", ["datum_ms"])

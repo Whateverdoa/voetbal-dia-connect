@@ -42,6 +42,7 @@ export type WedstrijdDoc = {
   uitteamLogo?: string;
   /** Present when staged from Sportlink Club.Dataservice. */
   sportlink_wedstrijdcode?: string;
+  sportlink_wedstrijdnummer?: string;
 };
 
 function stripHtml(uitslag: string): string {

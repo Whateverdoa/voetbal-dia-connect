@@ -11,6 +11,7 @@ import { listSeasonMatchesForAdminView } from "./lib/adminLiveView";
 import { getStoppageAdvisoryMs } from "./lib/stoppageAdvisory";
 import { isUnavailable } from "./lib/matchPlayerAvailability";
 import { listOfficialMatchEvents } from "./lib/officialEvents";
+import { getSportlinkMatchIdentifiers } from "./lib/sportlinkMatchIdentity";
 
 const REFEREE_STATUS_ORDER: Record<string, number> = {
   live: 0,
@@ -68,6 +69,7 @@ export const getForReferee = query({
 
       return {
         id: match._id,
+        ...getSportlinkMatchIdentifiers(match),
         opponent: match.opponent,
         isHome: match.isHome,
         status: match.status,
@@ -77,6 +79,7 @@ export const getForReferee = query({
         homeScore: match.homeScore,
         awayScore: match.awayScore,
         scheduledAt: match.scheduledAt,
+        cancelledAt: match.cancelledAt,
         startedAt: match.startedAt,
         quarterStartedAt: match.quarterStartedAt,
         pausedAt: match.pausedAt,

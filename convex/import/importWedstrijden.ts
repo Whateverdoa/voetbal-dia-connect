@@ -60,6 +60,7 @@ export const WEDSTRIJD_V = v.object({
   thuisteamLogo: v.optional(v.string()),
   uitteamLogo: v.optional(v.string()),
   sportlink_wedstrijdcode: v.optional(v.string()),
+  sportlink_wedstrijdnummer: v.optional(v.string()),
 });
 
 const BATCH_SIZE = 100;

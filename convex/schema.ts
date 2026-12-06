@@ -170,6 +170,8 @@ export default defineSchema({
     seasonKey: v.optional(v.string()),
     /** Sportlink wedstrijdcode — primary import key when Sportlink is active. */
     sportlinkWedstrijdcode: v.optional(v.string()),
+    /** Official match number shown in KNVB Wedstrijdzaken. */
+    sportlinkWedstrijdnummer: v.optional(v.string()),
     /**
      * Set when Sportlink official score overwrote a different local score.
      * Cleared manually or when scores align again on a later sync.

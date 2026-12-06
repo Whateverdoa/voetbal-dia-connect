@@ -9,6 +9,7 @@ describe("mapSportlinkFixture", () => {
   it("maps a programma row to staging shape", () => {
     const doc = mapSportlinkFixture({
       wedstrijdcode: 20728026,
+      wedstrijdnummer: " 0047031 ",
       wedstrijddatum: "2026-08-29T08:30:00+02:00",
       aanvangstijd: "08:30",
       thuisteam: "TSC O13-2",
@@ -23,6 +24,7 @@ describe("mapSportlinkFixture", () => {
 
     expect(doc).not.toBeNull();
     expect(doc!.sportlink_wedstrijdcode).toBe("20728026");
+    expect(doc!.sportlink_wedstrijdnummer).toBe("0047031");
     expect(doc!.voetbalassist_id).toBe(sportlinkSyntheticVaId(20728026));
     expect(doc!.status).toBe("gepland");
     expect(doc!.dia_team).toBe("jo13-2");
@@ -80,6 +82,18 @@ describe("mapSportlinkFixture", () => {
     expect(doc?.dia_team).toBe("35-3");
   });
 
+  it("ignores an invalid match number and rejects a synthetic fixture code", () => {
+    const row = {
+      wedstrijdcode: 99,
+      wedstrijdnummer: "-12345",
+      wedstrijddatum: "2026-08-01T15:00:00+02:00",
+    };
+
+    expect(mapSportlinkFixture(row)?.sportlink_wedstrijdnummer).toBeUndefined();
+    expect(mapSportlinkFixture({ ...row, wedstrijdcode: -99 })).toBeNull();
+    expect(mapSportlinkFixture({ ...row, wedstrijdcode: "99-demo" })).toBeNull();
+  });
+
   it("skips trainings", () => {
     expect(
       mapSportlinkFixture({
@@ -95,10 +109,11 @@ describe("mapSportlinkFixture", () => {
 });
 
 describe("mergeSportlinkFixtures", () => {
-  it("lets uitslagen overwrite programma for the same code", () => {
-    const map = mergeSportlinkFixtures([
+  it.each([false, true])("keeps the only valid match number while preferring result fields (reverse: %s)", (reverse) => {
+    const rows = [
       {
         wedstrijdcode: 99,
+        wedstrijdnummer: 47031,
         wedstrijddatum: "2026-08-01T15:00:00+02:00",
         thuisteam: "DIA JO15-1",
         uitteam: "Rival JO15-1",
@@ -114,8 +129,9 @@ describe("mergeSportlinkFixtures", () => {
         competitiesoort: "regulier",
         uitslag: "2 - 1",
       },
-    ]);
-    const doc = map.get("99");
+    ];
+    const doc = mergeSportlinkFixtures(reverse ? rows.reverse() : rows).get("99");
+    expect(doc?.sportlink_wedstrijdnummer).toBe("47031");
     expect(doc?.status).toBe("gespeeld");
     expect(doc?.thuis_goals).toBe(2);
     expect(doc?.uit_goals).toBe(1);

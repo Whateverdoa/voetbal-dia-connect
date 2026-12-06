@@ -3,6 +3,7 @@
  */
 import type { WedstrijdDoc } from "./wedstrijdenMapper";
 import { normalizeDiaSlug } from "./diaTeamNormalize";
+import { normalizeSportlinkIdentifier } from "../lib/sportlinkMatchIdentity";
 
 /** Synthetic VA id: negative wedstrijdcode avoids collision with positive VoetbalAssist ids. */
 export function sportlinkSyntheticVaId(wedstrijdcode: number): number {
@@ -11,6 +12,7 @@ export function sportlinkSyntheticVaId(wedstrijdcode: number): number {
 
 export type RawSportlinkFixture = {
   wedstrijdcode?: number | string;
+  wedstrijdnummer?: number | string | null;
   wedstrijddatum?: string;
   aanvangstijd?: string;
   thuisteam?: string;
@@ -37,15 +39,6 @@ const SKIP_COMPETITIESOORT = new Set(["training", "trainingswedstrijd"]);
 function str(val: unknown): string {
   if (val == null) return "";
   return String(val).trim();
-}
-
-function parseWedstrijdcode(raw: RawSportlinkFixture): number | null {
-  const n =
-    typeof raw.wedstrijdcode === "number"
-      ? raw.wedstrijdcode
-      : parseInt(String(raw.wedstrijdcode ?? ""), 10);
-  if (!Number.isFinite(n) || n === 0) return null;
-  return n;
 }
 
 function parseScore(
@@ -114,8 +107,10 @@ export function mapSportlinkFixture(
 ): SportlinkWedstrijdDoc | null {
   if (shouldSkip(raw)) return null;
 
-  const code = parseWedstrijdcode(raw);
-  if (code === null) return null;
+  const wedstrijdcode = normalizeSportlinkIdentifier(raw.wedstrijdcode);
+  if (!wedstrijdcode) return null;
+  const code = Number(wedstrijdcode);
+  const wedstrijdnummer = normalizeSportlinkIdentifier(raw.wedstrijdnummer);
 
   const wedstrijddatum = str(raw.wedstrijddatum);
   if (!wedstrijddatum) return null;
@@ -156,6 +151,8 @@ export function mapSportlinkFixture(
     ...(str(raw.thuisteamlogo) && { thuisteamLogo: str(raw.thuisteamlogo) }),
     ...(str(raw.uitteamlogo) && { uitteamLogo: str(raw.uitteamlogo) }),
     sportlink_wedstrijdcode: String(code),
+    // Omit empty numbers so a results row cannot overwrite a programme number.
+    ...(wedstrijdnummer ? { sportlink_wedstrijdnummer: wedstrijdnummer } : {}),
   };
 }
 

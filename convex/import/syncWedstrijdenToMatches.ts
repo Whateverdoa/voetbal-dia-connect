@@ -13,6 +13,10 @@ import { findLocalLogo } from "../lib/localLogos";
 import { requireAdminOrOps } from "../lib/opsAuth";
 import { seasonKeyFromMs } from "../lib/season";
 import { homeVenueFieldForMatch } from "../lib/diaFields";
+import {
+  getSportlinkMatchIdentifiers,
+  normalizeSportlinkIdentifier,
+} from "../lib/sportlinkMatchIdentity";
 import { extractDiaMatch } from "./diaTeamNormalize";
 import { replaceMatchRoster } from "./matchRosterReplace";
 import { buildFinishedScorePatch, isLiveOrHalftime } from "./syncScoreApply";
@@ -207,7 +211,7 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
 
   // NOTE: key uses Europe/Amsterdam date (YYYY-MM-DD), not exact ms. This allows
   // the sync to still match a local row after DIA shifted the kickoff time.
-  // Assumes: at most one match per (team, opponent, Amsterdam-day). Safe for youth football.
+  // Only legacy rows need this fallback; distinct Sportlink codes identify distinct fixtures.
   const existingByKey = new Map(
     existingMatches.map((match) => [
       matchKey(match.teamId, match.opponent, match.scheduledAt),
@@ -216,8 +220,9 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
   );
   const existingBySportlink = new Map<string, Doc<"matches">>();
   for (const match of existingMatches) {
-    if (match.sportlinkWedstrijdcode) {
-      existingBySportlink.set(match.sportlinkWedstrijdcode, match);
+    const sportlinkCode = normalizeSportlinkIdentifier(match.sportlinkWedstrijdcode);
+    if (sportlinkCode) {
+      existingBySportlink.set(sportlinkCode, match);
     }
   }
   const existingKeys = new Set(existingByKey.keys());
@@ -264,19 +269,39 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
 
     const opponent = extracted.opponent.trim();
     const key = matchKey(team._id, opponent, wedstrijd.datum_ms);
-    const sportlinkCode = wedstrijd.sportlink_wedstrijdcode?.trim();
+    const sportlinkIds = getSportlinkMatchIdentifiers({
+      sportlinkWedstrijdcode: wedstrijd.sportlink_wedstrijdcode,
+      sportlinkWedstrijdnummer: wedstrijd.sportlink_wedstrijdnummer,
+    });
+    const sportlinkCode = sportlinkIds.sportlinkWedstrijdcode;
+    const sportlinkNumber = sportlinkIds.sportlinkWedstrijdnummer;
+    const sameDayMatch = existingByKey.get(key);
+    const sameDaySportlinkCode = normalizeSportlinkIdentifier(sameDayMatch?.sportlinkWedstrijdcode);
+    const canUseDateFallback = !sportlinkCode || !sameDaySportlinkCode || sameDaySportlinkCode === sportlinkCode;
+    let existingMatch =
+      (sportlinkCode ? existingBySportlink.get(sportlinkCode) : undefined) ??
+      (canUseDateFallback ? sameDayMatch : undefined);
 
-    const resolveExisting = (): Doc<"matches"> | undefined => {
-      if (sportlinkCode) {
-        const byCode = existingBySportlink.get(sportlinkCode);
-        if (byCode) return byCode;
+    // Backfill the imported identifiers even when the fixture has no score yet.
+    // Once linked, a later response without a number leaves the known value intact.
+    if (
+      existingMatch &&
+      sportlinkCode &&
+      (existingMatch.sportlinkWedstrijdcode !== sportlinkCode ||
+        (sportlinkNumber && existingMatch.sportlinkWedstrijdnummer !== sportlinkNumber))
+    ) {
+      if (!dryRun) {
+        await ctx.db.patch(existingMatch._id, sportlinkIds);
       }
-      return existingByKey.get(key);
-    };
+      existingMatch = { ...existingMatch, ...sportlinkIds };
+      existingBySportlink.set(sportlinkCode, existingMatch);
+      if (sameDayMatch?._id === existingMatch._id) {
+        existingByKey.set(key, existingMatch);
+      }
+    }
 
     // AFGELAST: mark the matching local row cancelled (if not already finished/live).
     if (wedstrijd.status === "afgelast") {
-      const existingMatch = resolveExisting();
       const isLiveOrFinished =
         existingMatch &&
         (isLiveOrHalftime(existingMatch.status) ||
@@ -301,7 +326,6 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
     const homeGoals = wedstrijd.thuis_goals ?? 0;
     const awayGoals = wedstrijd.uit_goals ?? 0;
     const activePlayerIds = activePlayerIdsByTeamId.get(team._id) ?? [];
-    let existingMatch = resolveExisting();
 
     if (existingMatch) {
       // Correct team when Sportlink mapping changed (e.g. O13-2JM → jo13-2).
@@ -346,22 +370,6 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
         console.log(
           `[sync] hervat: ${team.slug} vs ${opponent} (${amsterdamDateKey(wedstrijd.datum_ms)})`,
         );
-      }
-
-      // Backfill sportlink code onto date-keyed matches.
-      if (
-        sportlinkCode &&
-        existingMatch.sportlinkWedstrijdcode !== sportlinkCode
-      ) {
-        if (!dryRun) {
-          await ctx.db.patch(existingMatch._id, {
-            sportlinkWedstrijdcode: sportlinkCode,
-          });
-        }
-        existingBySportlink.set(sportlinkCode, {
-          ...existingMatch,
-          sportlinkWedstrijdcode: sportlinkCode,
-        });
       }
 
       const venueField = homeVenueFieldForMatch(
@@ -434,7 +442,6 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
             startedAt: existingMatch.startedAt ?? wedstrijd.datum_ms,
             finishedAt: existingMatch.finishedAt ?? wedstrijd.datum_ms + 3600000,
             ...(scheduledAtChanged ? { scheduledAt: wedstrijd.datum_ms } : {}),
-            ...(sportlinkCode ? { sportlinkWedstrijdcode: sportlinkCode } : {}),
             ...(venueField && existingMatch.venueField !== venueField
               ? { venueField }
               : {}),
@@ -471,7 +478,7 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
         scheduledAt: wedstrijd.datum_ms,
         ...(venueField ? { venueField } : {}),
         seasonKey: seasonKeyFromMs(wedstrijd.datum_ms),
-        ...(sportlinkCode ? { sportlinkWedstrijdcode: sportlinkCode } : {}),
+        ...sportlinkIds,
         status: isFinished && hasOfficialScore ? "finished" : "scheduled",
         currentQuarter: isFinished && hasOfficialScore ? 4 : 1,
         quarterCount: 4,

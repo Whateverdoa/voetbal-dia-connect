@@ -18,6 +18,7 @@ import { seasonKeyFromMs } from "./lib/season";
 import { isActiveSeasonMatch } from "./lib/season";
 import { hasScheduleOverlap } from "../src/lib/referee/eligibility";
 import { internal } from "./_generated/api";
+import { getSportlinkMatchIdentifiers } from "./lib/sportlinkMatchIdentity";
 
 type MatchStatus = "scheduled" | "lineup" | "live" | "halftime" | "finished";
 
@@ -147,6 +148,7 @@ export const listAssignmentBoard = query({
 
         return {
           ...match,
+          ...getSportlinkMatchIdentifiers(match),
           clubId: team ? String(team.clubId) : "onbekende-club",
           clubName: club?.name ?? "Onbekende club",
           teamName,

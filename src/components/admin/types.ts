@@ -7,6 +7,8 @@ export interface AssignmentBoardMatch {
   clubName: string;
   teamId: Id<"teams">;
   publicCode: string;
+  sportlinkWedstrijdcode?: string;
+  sportlinkWedstrijdnummer?: string;
   opponent: string;
   isHome: boolean;
   scheduledAt?: number;

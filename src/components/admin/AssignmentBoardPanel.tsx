@@ -8,9 +8,11 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { getQualificationState } from "@/lib/admin/assignmentBoard";
 import { formatDateTimeInput } from "@/lib/dateUtils";
+import { getKnvbMatchCards } from "@/components/match/knvbMatchCards";
 import { formatMatchDate } from "@/types/publicMatch";
 import type { ActiveRefereeOption, AssignmentBoardMatch } from "./types";
 import { MatchVersusLogos } from "@/components/MatchVersusLogos";
+import { KnvbMatchFormHandoff } from "@/components/match/KnvbMatchFormHandoff";
 
 const qualificationStyles = {
   geschikt: "bg-dia-green-light text-dia-black",
@@ -36,6 +38,14 @@ export function AssignmentBoardPanel({
   const playersNotInMatch = useQuery(
     api.admin.listTeamPlayersNotInMatch,
     match.status === "scheduled" ? { matchId: match._id } : "skip"
+  );
+  const playedMatch = useQuery(
+    api.matches.getForReferee,
+    match.status === "finished" &&
+    match.cancelledAt == null &&
+    (match.sportlinkWedstrijdcode || match.sportlinkWedstrijdnummer)
+      ? { matchId: match._id }
+      : "skip",
   );
 
   const [opponent, setOpponent] = useState(match.opponent);
@@ -279,6 +289,12 @@ export function AssignmentBoardPanel({
                 </div>
               </div>
             </section>
+
+            <KnvbMatchFormHandoff
+              audience="admin"
+              match={match}
+              cards={playedMatch?.events && getKnvbMatchCards(playedMatch.events, match.isHome)}
+            />
 
             <section className="rounded-3xl border border-slate-200 bg-slate-50/80 p-4">
               <div className="flex items-center justify-between">

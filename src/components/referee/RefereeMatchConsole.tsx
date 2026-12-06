@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuarterEndReminder } from "@/lib/matchClock/useQuarterEndReminder";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -48,6 +48,7 @@ interface RefereeMatchConsoleProps {
     onField: boolean;
   }[];
   events?: MatchEvent[];
+  matchFormHandoff?: ReactNode;
 }
 
 export function RefereeMatchConsole({
@@ -75,6 +76,7 @@ export function RefereeMatchConsole({
   diaTeamSide,
   diaPlayers,
   events = [],
+  matchFormHandoff,
 }: RefereeMatchConsoleProps) {
   const startMatch = useMutation(api.matchActions.start);
   const nextQuarter = useMutation(api.matchActions.nextQuarter);
@@ -218,6 +220,8 @@ export function RefereeMatchConsole({
                 }
                 onClockError={handleClockError}
               />
+
+              {(isScheduled || isFinished) && matchFormHandoff}
 
               <div className="h-px bg-gray-200" />
 

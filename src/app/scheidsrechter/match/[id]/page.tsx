@@ -5,9 +5,12 @@ import { api } from "@/convex/_generated/api";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Id } from "@/convex/_generated/dataModel";
+import { KnvbMatchFormHandoff } from "@/components/match/KnvbMatchFormHandoff";
 import { RefereeMatchConsole } from "@/components/referee/RefereeMatchConsole";
 import type { MatchEvent, MatchStatus } from "@/components/match/types";
+import { getKnvbMatchCards } from "@/components/match/knvbMatchCards";
 import { resolveLogoUrl } from "@/lib/logos";
+
 export default function RefereeMatchPage() {
   const params = useParams();
   const matchIdParam = params.id;
@@ -102,6 +105,15 @@ export default function RefereeMatchPage() {
         diaTeamSide={match.isHome ? "home" : "away"}
         diaPlayers={match.diaPlayers ?? []}
         events={(match.events ?? []) as MatchEvent[]}
+        matchFormHandoff={
+          <KnvbMatchFormHandoff
+            audience={match.viewingAsAdmin ? "admin" : "referee"}
+            match={match}
+            cards={match.status === "finished" && match.cancelledAt == null && match.events
+              ? getKnvbMatchCards(match.events, match.isHome)
+              : undefined}
+          />
+        }
       />
     </main>
   );

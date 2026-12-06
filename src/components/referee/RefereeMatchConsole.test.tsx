@@ -124,6 +124,22 @@ describe("referee period-end protection", () => {
     expect(nextQuarter).not.toHaveBeenCalled();
   });
 
+  it("keeps the form handoff outside the live and halftime controls, then shows it after finishing", () => {
+    const handoff = <p>KNVB-wedstrijdformulier</p>;
+    const { rerender } = render(<RefereeMatchConsole {...props} status="scheduled" matchFormHandoff={handoff} />);
+    expect(screen.getByText("KNVB-wedstrijdformulier")).toBeVisible();
+
+    rerender(<RefereeMatchConsole {...props} status="live" matchFormHandoff={handoff} />);
+    expect(screen.queryByText("KNVB-wedstrijdformulier")).not.toBeInTheDocument();
+
+    rerender(<RefereeMatchConsole {...props} status="halftime" matchFormHandoff={handoff} />);
+    expect(screen.queryByText("KNVB-wedstrijdformulier")).not.toBeInTheDocument();
+
+    rerender(<RefereeMatchConsole {...props} status="finished" matchFormHandoff={handoff} />);
+    expect(screen.getByText("KNVB-wedstrijdformulier")).toBeVisible();
+    expect(nextQuarter).not.toHaveBeenCalled();
+  });
+
   it("blocks additional requests while ending the period", async () => {
     const pending = Promise.withResolvers<unknown>();
     nextQuarter.mockReturnValueOnce(pending.promise);

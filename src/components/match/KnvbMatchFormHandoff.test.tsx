@@ -41,6 +41,9 @@ describe("KnvbMatchFormHandoff", () => {
     expect(screen.getByText(/Eindstand in DIA Live/)).toHaveTextContent("3 – 2");
     expect(screen.getByRole("listitem")).toHaveTextContent("Geel 61+2′ · DIA O15-2 · Voorbeeldspeler");
     expect(screen.getByRole("link", { name: "Naar KNVB Wedstrijdzaken" })).toHaveAttribute("href", expect.stringContaining("9000268574"));
+    const sportlink = screen.getByRole("link", { name: "Open Sportlink Club" });
+    expect(sportlink).toHaveAttribute("href", "https://club.sportlink.com/");
+    expect(sportlink).toHaveAttribute("target", "_blank");
   });
 
   it("lets users find an older fixture without presenting its technical code as a match number", () => {

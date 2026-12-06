@@ -5,6 +5,7 @@ import { ArrowUpRight, Copy } from "lucide-react";
 
 const sportlinkClubUrl = "https://club.sportlink.com/";
 const wedstrijdzakenUrl = "https://sportlink-help.freshdesk.com/nl/support/solutions/articles/9000268574-wedstrijdzaken-app-download-inloggen";
+const externalLinkClass = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50";
 const kickoffFormatter = new Intl.DateTimeFormat("nl-NL", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -114,15 +115,18 @@ export function KnvbMatchFormHandoff({
       )}
 
       <div className="space-y-2">
-        <a
-          href={isAdmin ? sportlinkClubUrl : wedstrijdzakenUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-        >
-          {isAdmin ? "Open Sportlink Club" : "Naar KNVB Wedstrijdzaken"}
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
+        <div className="flex flex-wrap gap-2">
+          {!isAdmin && (
+            <a href={wedstrijdzakenUrl} target="_blank" rel="noopener noreferrer" className={externalLinkClass}>
+              Naar KNVB Wedstrijdzaken
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          )}
+          <a href={sportlinkClubUrl} target="_blank" rel="noopener noreferrer" className={externalLinkClass}>
+            Open Sportlink Club
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
         <p className="text-sm text-slate-600">
           {isAdmin
             ? "Aanstellingen beheer je in Sportlink Club. Het formulier leg je vast in de Wedstrijdzaken-app."

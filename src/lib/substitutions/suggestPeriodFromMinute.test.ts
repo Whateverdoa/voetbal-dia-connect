@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  periodChipLabel,
-  suggestPeriodFromMinute,
-} from "./suggestPeriodFromMinute";
+import { suggestPeriodFromMinute } from "./suggestPeriodFromMinute";
 
 describe("suggestPeriodFromMinute", () => {
   it("maps 60' / 2 halves", () => {
@@ -25,13 +22,5 @@ describe("suggestPeriodFromMinute", () => {
     expect(suggestPeriodFromMinute(-1, 2, 60)).toBe(1);
     expect(suggestPeriodFromMinute(10, 0, 60)).toBe(1);
     expect(suggestPeriodFromMinute(10, 2, 0)).toBe(1);
-  });
-});
-
-describe("periodChipLabel", () => {
-  it("uses H for halves and K for quarters", () => {
-    expect(periodChipLabel(1, 2)).toBe("H1");
-    expect(periodChipLabel(2, 2)).toBe("H2");
-    expect(periodChipLabel(3, 4)).toBe("K3");
   });
 });

@@ -4,6 +4,7 @@ import { PresentationPitchView } from "@/components/presentation/PresentationPit
 import { getFormation } from "@/lib/formations";
 import { MatchClock } from "@/components/match/MatchClock";
 import type { PitchLayout } from "@/lib/halfPitchLayout";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 type PresentPlayer = {
   playerId: string;
@@ -90,7 +91,7 @@ export function LivePresentationBoard({
         </div>
         <div className="flex items-center justify-center gap-4 text-slate-300">
           <span className="text-sm uppercase tracking-wide">
-            Kwart {currentQuarter}/{quarterCount}
+            {formatMatchPeriod(currentQuarter, quarterCount)}
           </span>
           <MatchClock
             status={status as "scheduled" | "lineup" | "live" | "halftime" | "finished"}

@@ -7,6 +7,7 @@ import { Id } from "@/convex/_generated/dataModel";
 import type { MatchEvent, MatchPlayer } from "./types";
 import { createCorrelationId } from "@/lib/correlationId";
 import { describeGoalEvent } from "@/lib/goalEventText";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 function playerLabel(player: MatchPlayer): string {
   return player.number != null ? `#${player.number} ${player.name}` : player.name;
@@ -14,6 +15,7 @@ function playerLabel(player: MatchPlayer): string {
 
 interface GoalEnrichmentPanelProps {
   matchId: Id<"matches">;
+  quarterCount: number;
   events: MatchEvent[];
   players: MatchPlayer[];
   teamName: string;
@@ -22,6 +24,7 @@ interface GoalEnrichmentPanelProps {
 
 export function GoalEnrichmentPanel({
   matchId,
+  quarterCount,
   events,
   players,
   teamName,
@@ -108,7 +111,7 @@ export function GoalEnrichmentPanel({
         {goals.map((goal) => (
           <option key={String(goal._id)} value={String(goal._id)}>
             {describeGoalEvent(goal, teamName, opponentName)}
-            {` · K${goal.quarter} ${goal.displayMinute ?? "?"}'`}
+            {` · ${formatMatchPeriod(goal.quarter, quarterCount)} ${goal.displayMinute ?? "?"}'`}
             {goal.relatedPlayerName ? ` · assist ${goal.relatedPlayerName}` : ""}
           </option>
         ))}

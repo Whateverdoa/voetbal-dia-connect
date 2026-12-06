@@ -42,7 +42,7 @@ export const helpRefereePage: HelpPageDef = {
       heading: "Tijdens de wedstrijd",
       bullets: [
         "Start de wedstrijd als beide teams klaarstaan.",
-        "Bedien de klok: volgend kwart of helft, rust, hervatten, einde.",
+        "Bedien de klok bij de aftrap, het einde van een helft of kwart, de hervatting en het wedstrijdeinde.",
         "Houd de stand bij. Bij +1 kun je optioneel een rugnummer zetten en extra aangeven: penalty, vrije trap of hoekschop. Namen hoef je niet in te vullen.",
         "Eigen doelpunt is een extra knop: kies welk team in eigen doel trapte. De stand gaat naar de andere kant. Rugnummer mag, maar hoeft niet.",
         "Kaarten: kies geel of rood, voor DIA of de tegenstander. Rugnummer mag, maar hoeft niet. Namen hoef je niet in te vullen.",

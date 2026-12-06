@@ -217,10 +217,10 @@ describe("SubstitutionPlanPanel", () => {
 
     fireEvent.click(screen.getByText("Planweergave"));
 
-    expect(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "K1" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "K2" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "K3" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "K4" })).toBeInTheDocument();
+    const periods = within(screen.getByRole("group", { name: "Planperiode" }));
+    for (const period of ["Kwart 1", "Kwart 2", "Kwart 3", "Kwart 4"]) {
+      expect(periods.getByRole("button", { name: period })).toBeInTheDocument();
+    }
   });
 
   it("renders half tabs for two-period matches in field mode", () => {
@@ -228,15 +228,16 @@ describe("SubstitutionPlanPanel", () => {
 
     fireEvent.click(screen.getByText("Planweergave"));
 
-    expect(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "H1" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "H2" })).toBeInTheDocument();
+    const periods = within(screen.getByRole("group", { name: "Planperiode" }));
+    expect(periods.getByRole("button", { name: "Eerste helft" })).toBeInTheDocument();
+    expect(periods.getByRole("button", { name: "Tweede helft" })).toBeInTheDocument();
   });
 
   it("appends a field-created plan row for the selected quarter without a minute", async () => {
     renderPanel();
 
     fireEvent.click(screen.getByText("Planweergave"));
-    fireEvent.click(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "K2" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Planperiode" })).getByRole("button", { name: "Kwart 2" }));
     fireEvent.click(screen.getByTestId("field-player-b"));
     fireEvent.click(screen.getByTestId("bench-player-a"));
 
@@ -340,7 +341,7 @@ describe("SubstitutionPlanPanel", () => {
     fireEvent.click(screen.getByText("Planweergave"));
 
     expect(
-      screen.getByText(/openstaande regel telt niet mee in deze kwartweergave/i)
+      screen.getByText(/openstaande regel telt niet mee in deze planweergave/i)
     ).toBeInTheDocument();
   });
 });

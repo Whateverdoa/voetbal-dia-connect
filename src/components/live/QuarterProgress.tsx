@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 interface QuarterProgressProps {
   currentQuarter: number;
@@ -20,11 +21,10 @@ export function QuarterProgress({
   const isHalftime = status === "halftime";
   const isScheduled = status === "scheduled" || status === "lineup";
 
-  // Generate labels based on quarter count
-  const labels =
-    quarterCount === 2
-      ? ["H1", "H2"]
-      : ["Q1", "Q2", "Q3", "Q4"];
+  const isHalfFormat = quarterCount === 2;
+  const labels = Array.from({ length: isHalfFormat ? 2 : 4 }, (_, index) =>
+    formatMatchPeriod(index + 1, quarterCount)
+  );
 
   return (
     <div className={clsx("flex items-center justify-center gap-2", className)}>
@@ -42,8 +42,10 @@ export function QuarterProgress({
         return (
           <div key={label} className="flex items-center gap-2">
             <div
+              aria-current={isCurrent ? "step" : undefined}
               className={clsx(
-                "flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold transition-all",
+                "flex h-10 items-center justify-center whitespace-nowrap rounded-full font-bold transition-all",
+                isHalfFormat ? "px-3 text-sm" : "w-12 text-[11px]",
                 isPast && "bg-white/30 text-white",
                 isCurrent && isLive && "bg-white text-dia-black ring-2 ring-white ring-offset-2 ring-offset-dia-black",
                 isCurrent && isHalftime && "bg-white text-orange-600 ring-2 ring-white ring-offset-2 ring-offset-orange-500",
@@ -54,11 +56,11 @@ export function QuarterProgress({
             >
               {label}
             </div>
-            {/* Connector line between quarters */}
+            {/* Connector line between match periods */}
             {index < labels.length - 1 && (
               <div
                 className={clsx(
-                  "w-4 h-0.5",
+                  "w-2 sm:w-4 h-0.5",
                   isPast ? "bg-white/50" : "bg-white/20"
                 )}
               />

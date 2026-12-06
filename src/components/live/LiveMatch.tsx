@@ -280,7 +280,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
         )}
 
         {/* Goals section */}
-        <GoalsSection events={publicEvents} teamName={match.teamName} />
+        <GoalsSection events={publicEvents} teamName={match.teamName} quarterCount={match.quarterCount} />
 
         {/* Timeline section */}
         <TimelineSection
@@ -288,6 +288,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           teamName={match.teamName}
           opponentName={match.opponent}
           isScheduled={isScheduled}
+          quarterCount={match.quarterCount}
         />
 
         {match.teamSlug && (

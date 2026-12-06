@@ -52,7 +52,7 @@ export const helpCoachPage: HelpPageDef = {
     {
       heading: "Wie bedient de klok",
       paragraphs: [
-        "Is er een scheidsrechter gekoppeld, dan bedient die de klok (start, kwart, rust, einde) en de stand. Jij volgt mee en houdt opstelling en wissels bij.",
+        "Is er een scheidsrechter gekoppeld, dan bedient die de wedstrijdklok en houdt die de stand bij. Jij volgt mee en houdt opstelling en wissels bij.",
       ],
       bullets: [
         "Geen scheidsrechter: de wedstrijdleider mag de klok zelf bedienen.",
@@ -65,7 +65,7 @@ export const helpCoachPage: HelpPageDef = {
         "Gepland — nog niet begonnen.",
         "Opstelling — selectie en veldbezetting worden klaargezet.",
         "LIVE — de wedstrijd loopt.",
-        "Rust — pauze tussen helften of kwarten.",
+        "Rust — pauze tussen de eerste en tweede helft of halverwege een wedstrijd met kwarten.",
         "Afgelopen — de wedstrijd is afgerond.",
       ],
     },

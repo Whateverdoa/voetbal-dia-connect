@@ -12,6 +12,7 @@ import {
   isScheduledKickoffOverdue,
 } from "@/lib/matchBrowserFilters";
 import { activeSeasonKey } from "@/lib/season";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 function isToday(ts: number): boolean {
   const d = new Date(ts);
@@ -81,7 +82,7 @@ function ScoreRow({ match, now }: { match: PublicMatch; now: number }) {
 
       {isLive && (
         <p className="text-center text-sm text-red-500 font-medium mt-0.5">
-          {match.status === "halftime" ? "Rust" : `K${match.currentQuarter}`}
+          {match.status === "halftime" ? "Rust" : formatMatchPeriod(match.currentQuarter, match.quarterCount)}
         </p>
       )}
 

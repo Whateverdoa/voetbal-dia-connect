@@ -1,4 +1,5 @@
 import type { MatchStatus } from "@/components/match/types";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 export function refereeStatusLabel(args: {
   status: MatchStatus;
@@ -9,13 +10,12 @@ export function refereeStatusLabel(args: {
 }): string {
   if (args.status === "halftime") return "Rust";
   if (args.status === "finished") return "Afgelopen";
+  const periodLabel = formatMatchPeriod(args.currentQuarter, args.quarterCount);
   if (args.hasInterruption) {
-    return `${args.quarterCount === 2 ? "Helft" : "Kwart"} ${args.currentQuarter} - onderbreking`;
+    return `${periodLabel} - onderbreking`;
   }
   if (args.isLive) {
-    return args.quarterCount === 2
-      ? `Helft ${args.currentQuarter}`
-      : `Kwart ${args.currentQuarter}`;
+    return periodLabel;
   }
   return "Nog niet begonnen";
 }

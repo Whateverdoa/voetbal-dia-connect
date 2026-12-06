@@ -2,6 +2,7 @@ import {
   signalQuarterExtraMinute,
   signalQuarterNominalEnd,
 } from "./clockSignals";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import { getQuarterBaseMs } from "./engine";
 import type { MatchClockSnapshot } from "./types";
 
@@ -43,16 +44,20 @@ export function buildQuarterReminderMessage(
   currentQuarter: number,
   quarterCount: number
 ): string {
-  const periodLabel = quarterCount === 2 ? "helft" : "kwart";
-  const periodTitle = quarterCount === 2 ? "Helft" : "Kwart";
+  const periodTitle = formatMatchPeriod(currentQuarter, quarterCount);
+  const periodLabel = periodTitle.toLowerCase();
+  const isFinalSegment = currentQuarter >= quarterCount;
+  const endSubject = isFinalSegment ? "het wedstrijdeinde" : `einde ${periodLabel}`;
 
   switch (kind) {
     case "nominal":
-      return `${periodTitle} ${currentQuarter} is af — tik op Einde ${periodLabel} ${currentQuarter}`;
+      return isFinalSegment
+        ? `${periodTitle} is af — beëindig de wedstrijd`
+        : `${periodTitle} is af — tik op Einde ${periodLabel}`;
     case "extra_1":
-      return `1 minuut extra — bevestig einde ${periodLabel} ${currentQuarter}`;
+      return `1 minuut extra — bevestig ${endSubject}`;
     case "extra_2":
-      return `2 minuten extra — bevestig einde ${periodLabel} ${currentQuarter}`;
+      return `2 minuten extra — bevestig ${endSubject}`;
   }
 }
 

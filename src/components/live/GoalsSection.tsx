@@ -1,12 +1,14 @@
 import { formatAssistLine } from "@/lib/assistKind";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import type { MatchEvent } from "./types";
 
 interface GoalsSectionProps {
   events: MatchEvent[];
   teamName: string;
+  quarterCount: number;
 }
 
-export function GoalsSection({ events, teamName }: GoalsSectionProps) {
+export function GoalsSection({ events, teamName, quarterCount }: GoalsSectionProps) {
   const goals = events.filter((e) => e.type === "goal" && !e.isOpponentGoal);
   if (goals.length === 0) return null;
 
@@ -24,7 +26,7 @@ export function GoalsSection({ events, teamName }: GoalsSectionProps) {
           return (
             <div
               key={i}
-              className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+              className="flex items-center justify-between gap-2 py-2 border-b border-gray-100 last:border-0"
             >
               <div className="flex items-center gap-2">
                 <span className="text-lg">⚽</span>
@@ -38,7 +40,9 @@ export function GoalsSection({ events, teamName }: GoalsSectionProps) {
                   )}
                 </div>
               </div>
-              <span className="text-sm text-gray-400">Q{event.quarter}</span>
+              <span className="shrink-0 text-sm text-gray-400">
+                {formatMatchPeriod(event.quarter, quarterCount)}
+              </span>
             </div>
           );
         })}

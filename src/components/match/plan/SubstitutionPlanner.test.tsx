@@ -175,7 +175,7 @@ describe("SubstitutionPlanner", () => {
     expect(screen.getByRole("button", { name: "Vol veld" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Half veld" })).toBeInTheDocument();
     expect(screen.queryByTestId("half-pitch-plane")).not.toBeInTheDocument();
-    expect(screen.getAllByText("K1").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Kwart 1").length).toBeGreaterThan(0);
     expect(screen.getByText(/Openstaand \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/b: Henk → v: Jan/)).toBeInTheDocument();
     expect(screen.getByText("Plan leegmaken")).toBeInTheDocument();
@@ -255,8 +255,8 @@ describe("SubstitutionPlanner", () => {
   it("saves the period immediately when a helft/kwart chip is tapped", async () => {
     renderPlanner();
 
-    // Pitch K1/K2… plus plan-row chips — pick a row chip for K2 (not yet active).
-    const k2Buttons = screen.getAllByRole("button", { name: "K2" });
+    // Both the pitch and the plan row offer quarter buttons; pick the row button.
+    const k2Buttons = screen.getAllByRole("button", { name: "Kwart 2" });
     fireEvent.click(k2Buttons[k2Buttons.length - 1]!);
 
     await waitFor(() => {
@@ -272,7 +272,7 @@ describe("SubstitutionPlanner", () => {
 
     const minuteInputs = screen.getAllByPlaceholderText("min");
     fireEvent.change(minuteInputs[0]!, { target: { value: "35" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ook K3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ook kwart 3" }));
 
     await waitFor(() => {
       expect(mockUpdatePlanItem).toHaveBeenCalledWith({

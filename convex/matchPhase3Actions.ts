@@ -4,6 +4,8 @@ import { v } from "convex/values";
 import { buildEventGameTimeStamp, getEffectiveEventTime } from "./lib/matchEventGameTime";
 import { verifyCoachTeamMembership } from "./pinHelpers";
 import { consumeCommandIdempotency } from "./lib/commandIdempotency";
+import { isSecondHalfStart } from "./lib/halftimePlan";
+import { markMatchingPendingPlanExecuted } from "./lib/markMatchingPendingPlanExecuted";
 import { recordPlayingTime, startPlayingTime } from "./playingTimeHelpers";
 import { throwIfUnavailable } from "./lib/matchPlayerAvailability";
 
@@ -166,7 +168,7 @@ export const confirmSubstitution = mutation({
     const effectiveEventTime = getEffectiveEventTime(match, now);
     const stamp = buildEventGameTimeStamp(match, effectiveEventTime);
 
-    if (mpOut.lastSubbedInAt) {
+    if (match.status !== "halftime" && mpOut.lastSubbedInAt) {
       await recordPlayingTime(ctx, mpOut, now);
     }
     await ctx.db.patch(mpOut._id, {
@@ -174,7 +176,11 @@ export const confirmSubstitution = mutation({
       lastSubbedInAt: undefined,
       fieldSlotIndex: undefined,
     });
-    await startPlayingTime(ctx, mpIn._id, now);
+    if (match.status === "halftime") {
+      await ctx.db.patch(mpIn._id, { onField: true, lastSubbedInAt: undefined });
+    } else {
+      await startPlayingTime(ctx, mpIn._id, now);
+    }
     if (slotToTransfer !== undefined && slotToTransfer !== null) {
       await ctx.db.patch(mpIn._id, { fieldSlotIndex: slotToTransfer });
     }
@@ -224,6 +230,15 @@ export const confirmSubstitution = mutation({
       createdAt: now,
     });
 
+    if (match.status === "halftime" && isSecondHalfStart(match)) {
+      await markMatchingPendingPlanExecuted(ctx, {
+        matchId: match._id,
+        match,
+        playerOutId: staged.playerId,
+        playerInId: staged.relatedPlayerId,
+        onlyHalftime: true,
+      });
+    }
     return { deduped: false };
   }),
 });

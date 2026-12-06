@@ -17,6 +17,7 @@ import {
   getEffectiveEventTime,
 } from "./lib/matchEventGameTime";
 import { getBreakMinutesAfterQuarter } from "./lib/matchBreaks";
+import { resumeHalftime } from "./lib/resumeHalftime";
 import { internal } from "./_generated/api";
 
 // Create a new match
@@ -177,6 +178,8 @@ export const nextQuarter = mutation({
       throw new Error("Geen toegang tot deze wedstrijd");
     }
 
+    if (match.status !== "live") return;
+
     const now = Date.now();
     const nextQ = match.currentQuarter + 1;
     const effectiveEndTime = getEffectiveEventTime(match, now);
@@ -288,49 +291,6 @@ export const resumeFromHalftime = mutation({
       throw new Error("Geen toegang tot deze wedstrijd");
     }
 
-    const now = Date.now();
-
-    await ctx.db.patch(args.matchId, {
-      status: "live",
-      quarterStartedAt: now,
-      pausedAt: undefined,
-      accumulatedPauseTime: 0,
-      frozenClockMs: undefined,
-      activeStoppageStartedAt: undefined,
-      halftimeStartedAt: undefined,
-      scheduledBreakEndAt: undefined,
-    });
-
-    const matchPlayers = await ctx.db
-      .query("matchPlayers")
-      .withIndex("by_match", (q) => q.eq("matchId", args.matchId))
-      .collect();
-
-    for (const mp of matchPlayers) {
-      if (mp.onField) {
-        await ctx.db.patch(mp._id, { lastSubbedInAt: now });
-      }
-    }
-
-    const quarterStartStamp = buildEventGameTimeStamp(
-      {
-        ...match,
-        quarterStartedAt: now,
-        pausedAt: undefined,
-        accumulatedPauseTime: 0,
-      },
-      now
-    );
-
-    await ctx.db.insert("matchEvents", {
-      matchId: args.matchId,
-      type: "quarter_start",
-      quarter: match.currentQuarter,
-      matchMs: quarterStartStamp.gameSecond * 1000,
-      commandType: "RESUME_FROM_HALFTIME",
-      timestamp: now,
-      ...quarterStartStamp,
-      createdAt: now,
-    });
+    await resumeHalftime(ctx, match, "RESUME_FROM_HALFTIME");
   },
 });

@@ -59,8 +59,8 @@ export function PlanRowList({
     <div className="space-y-2">
       <p className="text-sm font-semibold">Openstaand ({pending.length})</p>
       <p className="text-xs text-gray-500">
-        Voor de wedstrijd: plan en helft/minuut opslaan. Na aftrap: “Wissel
-        uitvoeren” om de wissel echt te doen.
+        Rustwissels gaan automatisch in bij de start van de tweede helft.
+        Gebruik voor andere wissels ‘Wissel uitvoeren’.
       </p>
       {pending.length === 0 ? (
         <p className="text-sm text-gray-500">Geen regels in het plan.</p>

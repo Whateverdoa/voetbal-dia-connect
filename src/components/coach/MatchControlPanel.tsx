@@ -36,6 +36,7 @@ import { useShowCardMinutes } from "@/hooks/useShowCardMinutes";
 import { TeamSeasonMinutesPanel } from "@/components/coach/TeamSeasonMinutesPanel";
 import { CardMinutesToggle } from "@/components/coach/CardMinutesToggle";
 import { CoachWisselplanTab } from "@/components/coach/CoachWisselplanTab";
+import { HalftimePlanPanel } from "@/components/coach/HalftimePlanPanel";
 import { useDeviceSurface } from "@/hooks/useDeviceSurface";
 type ViewTab = "opstelling" | "wisselplan" | "speeltijd" | "seizoen";
 type LineupView = "veld" | "lijst";
@@ -174,6 +175,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
         {match.refereeId ? (
           <OfficialDutyNotice refereeName={match.refereeName} />
         ) : null}
+        <HalftimePlanPanel match={match} canEdit={isLead} onEdit={() => setActiveTab("wisselplan")} />
         <MatchControls
           matchId={match._id}
           status={match.status}
@@ -228,7 +230,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
           leadCoachName={match.leadCoachName ?? null}
         />
 
-        <div className="bg-white rounded-xl shadow-md p-1 flex gap-1">
+        <div id="wedstrijd-onderdelen" className="scroll-mt-20 bg-white rounded-xl shadow-md p-1 flex gap-1">
           <TabButton
             active={activeTab === "opstelling"}
             onClick={() => setActiveTab("opstelling")}

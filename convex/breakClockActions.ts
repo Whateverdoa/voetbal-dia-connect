@@ -1,9 +1,8 @@
 import { internalMutation, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { recordPlayingTime } from "./playingTimeHelpers";
 import { verifyClockPin } from "./pinHelpers";
 import { fetchRefereeForMatch } from "./refereeHelpers";
-import { buildEventGameTimeStamp } from "./lib/matchEventGameTime";
+import { resumeHalftime } from "./lib/resumeHalftime";
 
 export const configureBreakClock = mutation({
   args: {
@@ -39,53 +38,8 @@ export const autoResumeFromBreak = internalMutation({
     if (!match) return;
     if (match.status !== "halftime") return;
     if (match.scheduledBreakEndAt !== args.expectedBreakEndAt) return;
-    if (match.breakClockAutoStart === false) return;
+    if (match.useBreakClock === false || match.breakClockAutoStart === false) return;
 
-    const now = Date.now();
-
-    await ctx.db.patch(args.matchId, {
-      status: "live",
-      quarterStartedAt: now,
-      pausedAt: undefined,
-      accumulatedPauseTime: 0,
-      frozenClockMs: undefined,
-      activeStoppageStartedAt: undefined,
-      halftimeStartedAt: undefined,
-      scheduledBreakEndAt: undefined,
-    });
-
-    const matchPlayers = await ctx.db
-      .query("matchPlayers")
-      .withIndex("by_match", (q) => q.eq("matchId", args.matchId))
-      .collect();
-
-    for (const mp of matchPlayers) {
-      if (mp.onField) {
-        await ctx.db.patch(mp._id, { lastSubbedInAt: now });
-      } else if (mp.lastSubbedInAt) {
-        await recordPlayingTime(ctx, mp, now);
-      }
-    }
-
-    const quarterStartStamp = buildEventGameTimeStamp(
-      {
-        ...match,
-        quarterStartedAt: now,
-        pausedAt: undefined,
-        accumulatedPauseTime: 0,
-      },
-      now
-    );
-
-    await ctx.db.insert("matchEvents", {
-      matchId: args.matchId,
-      type: "quarter_start",
-      quarter: match.currentQuarter,
-      matchMs: quarterStartStamp.gameSecond * 1000,
-      commandType: "AUTO_RESUME_FROM_BREAK",
-      timestamp: now,
-      ...quarterStartStamp,
-      createdAt: now,
-    });
+    await resumeHalftime(ctx, match, "AUTO_RESUME_FROM_BREAK");
   },
 });

@@ -1,7 +1,11 @@
+import { TeamLogo } from "@/components/TeamLogo";
+
 export type BoardMatch = {
   id: string;
   team: string;
   opponent: string;
+  clubLogoUrl?: string | null;
+  opponentLogoUrl?: string | null;
   time: string;
   field: string;
   isHome: boolean;
@@ -16,6 +20,20 @@ export const matchStatus = {
   halftime: { label: "Rust", color: "text-[#FFAD68]" },
   finished: { label: "Afgelopen", color: "text-[#B6C5B9]" },
 } satisfies Record<BoardMatch["state"], { label: string; color: string }>;
+
+// The text name already identifies the club to screen readers.
+export function BoardClub({ name, logoUrl, tv = false }: { name: string; logoUrl?: string | null; tv?: boolean }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-2 align-middle sm:gap-3">
+      <span aria-hidden="true" className="flex shrink-0">
+        <TeamLogo teamName={name} logoUrl={logoUrl} className={
+          tv ? "h-[clamp(1.25rem,3vw,3rem)]! w-[clamp(1.25rem,3vw,3rem)]! bg-[#F3F0E6] p-0.5" : "bg-[#F3F0E6] p-0.5"
+        } />
+      </span>
+      <span className="min-w-0 break-words">{name}</span>
+    </span>
+  );
+}
 
 type Props = { matches: BoardMatch[]; dateLabel: string; isDemo?: boolean; page: number; notice?: string };
 export const tvPageSize = 6;
@@ -61,8 +79,8 @@ export function MatchdayTv({ matches, dateLabel, isDemo, page, notice }: Props) 
               {visible.map((match) => (
                 <tr key={match.id} className="border-b border-[#476457]">
                   <td className="py-[clamp(.65rem,1.8vh,1.6rem)] pr-2 font-bold tabular-nums">{match.time}</td>
-                  <th scope="row" className="break-words pr-2 font-bold">{match.team}</th>
-                  <td className="break-words pr-2 font-medium">{match.opponent}</td>
+                  <th scope="row" className="break-words pr-2 font-bold"><BoardClub name={match.team} logoUrl={match.clubLogoUrl} tv /></th>
+                  <td className="break-words pr-2 font-medium"><BoardClub name={match.opponent} logoUrl={match.opponentLogoUrl} tv /></td>
                   <td className="break-words pr-2 text-[.8em] font-semibold text-[#D2DCD3]">{match.field || "—"}</td>
                   <td className="pr-2 text-center font-black tabular-nums">{match.score ?? "—"}</td>
                   <td className={"text-right text-[.63em] font-black uppercase tracking-wide " + matchStatus[match.state].color}>{matchStatus[match.state].label}</td>

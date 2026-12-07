@@ -17,12 +17,12 @@ const rank: Record<BoardMatch["state"], number> = { live: 0, halftime: 0, schedu
 const formatBoardScore = (home: number, away: number) => home + "\u00A0–\u00A0" + away;
 const demoMatches: BoardMatch[] = [
   { id: "1", team: "DIA JO13-2", opponent: "VV Bavel JO13-2", time: "09:30", field: "Veld 2", isHome: true, state: "live", score: formatBoardScore(2, 1) },
+  { id: "7", team: "DIA JO14-1", opponent: "UVV’40 JO14-1", time: "10:30", field: "Uit", isHome: false, state: "live", score: formatBoardScore(1, 2) },
   { id: "2", team: "DIA JO15-1", opponent: "Baronie JO15-1", time: "09:45", field: "Veld 1", isHome: true, state: "halftime", score: formatBoardScore(0, 0) },
   { id: "3", team: "DIA JO11-1", opponent: "JEKA JO11-1", time: "11:00", field: "Veld 3A", isHome: true, state: "scheduled", score: null },
   { id: "4", team: "DIA JO17-1", opponent: "Boeimeer JO17-1", time: "11:30", field: "Veld 1", isHome: true, state: "scheduled", score: null },
   { id: "5", team: "DIA JO19-1", opponent: "Beek Vooruit JO19-1", time: "12:15", field: "Veld 2", isHome: true, state: "scheduled", score: null },
   { id: "6", team: "DIA JO10-2", opponent: "SV Voorbeeld", time: "08:45", field: "Veld 3B", isHome: true, state: "finished", score: formatBoardScore(3, 2) },
-  { id: "7", team: "DIA JO14-1", opponent: "UVV’40 JO14-1", time: "10:30", field: "Uit", isHome: false, state: "live", score: formatBoardScore(1, 2) },
 ];
 const url = process.env.NEXT_PUBLIC_CONVEX_URL;
 const client = url ? new ConvexReactClient(url) : null;

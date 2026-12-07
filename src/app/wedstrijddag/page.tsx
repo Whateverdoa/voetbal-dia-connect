@@ -134,7 +134,10 @@ function MatchdayPageContent() {
   const params = useSearchParams();
   const tv = params.get("scherm") === "tv";
   const demo = params.get("demo") === "1";
-  if (demo) return <Board tv={tv} matches={demoMatches} dateLabel="Zaterdag · voorbeelddag" demo />;
+  if (demo) return <>
+    <Board tv={tv} matches={demoMatches} dateLabel="Zaterdag · voorbeelddag" demo />
+    {params.get("sponsor") === "1" && <aside aria-label="Voorbeeld sponsorvermelding" className="fixed bottom-0 right-[4vw] max-w-[92vw] border-t border-[#476457] bg-[#091711] px-3 py-1 text-[clamp(.65rem,1.05vw,1.125rem)] font-medium text-[#B6C5B9]">Met dank aan onze wedstrijdsponsor · voorbeeld</aside>}
+  </>;
   if (!client) return <Board tv={tv} matches={[]} dateLabel="Programma" notice="Geen wedstrijdfeed ingesteld voor deze preview." />;
   return <ConvexProvider client={client}><LiveBoard tv={tv} /></ConvexProvider>;
 }

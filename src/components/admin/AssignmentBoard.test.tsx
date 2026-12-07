@@ -250,6 +250,7 @@ describe("AssignmentBoard", () => {
     expect(form.getByText("8654321")).toBeVisible();
     expect(form.getByText(/19′ · JO11-1 · Testspeler/)).toBeVisible();
     expect(form.getByRole("link", { name: /Open Sportlink Club/ })).toBeVisible();
+    expect(form.getByRole("link", { name: "Naar KNVB Wedstrijdzaken" })).toHaveAttribute("href", expect.stringContaining("9000268574"));
   });
 
   it("saves a new referee assignment and can reset pending field changes", async () => {

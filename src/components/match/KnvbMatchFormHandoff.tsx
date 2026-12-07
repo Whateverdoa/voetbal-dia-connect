@@ -116,12 +116,10 @@ export function KnvbMatchFormHandoff({
 
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
-          {!isAdmin && (
-            <a href={wedstrijdzakenUrl} target="_blank" rel="noopener noreferrer" className={externalLinkClass}>
-              Naar KNVB Wedstrijdzaken
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-          )}
+          <a href={wedstrijdzakenUrl} target="_blank" rel="noopener noreferrer" className={externalLinkClass}>
+            Naar KNVB Wedstrijdzaken
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
           <a href={sportlinkClubUrl} target="_blank" rel="noopener noreferrer" className={externalLinkClass}>
             Open Sportlink Club
             <ArrowUpRight size={16} aria-hidden="true" />

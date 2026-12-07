@@ -25,9 +25,9 @@ export const matchStatus = {
 export function BoardClub({ name, logoUrl, tv = false }: { name: string; logoUrl?: string | null; tv?: boolean }) {
   return (
     <span className="inline-flex max-w-full items-center gap-2 align-middle sm:gap-3">
-      <span aria-hidden="true" className="flex shrink-0">
+      <span aria-hidden="true" className="flex shrink-0 [&>span]:bg-transparent! [&>span]:text-[#B6C5B9]!">
         <TeamLogo teamName={name} logoUrl={logoUrl} className={
-          tv ? "h-[clamp(1.25rem,3vw,3rem)]! w-[clamp(1.25rem,3vw,3rem)]! bg-[#F3F0E6] p-0.5" : "bg-[#F3F0E6] p-0.5"
+          tv ? "h-[clamp(1.25rem,3vw,3rem)]! w-[clamp(1.25rem,3vw,3rem)]!" : ""
         } />
       </span>
       <span className="min-w-0 break-words">{name}</span>

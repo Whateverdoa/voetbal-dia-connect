@@ -6,6 +6,7 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import type { MatchStatus } from "./types";
 import { createCorrelationId } from "@/lib/correlationId";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import { StoppageControls } from "./StoppageControls";
 import { BreakClock } from "./BreakClock";
 import { UndoGoalButton } from "./UndoGoalButton";
@@ -102,22 +103,8 @@ export function MatchControls({
   const isFinished = status === "finished";
   const isScheduled = status === "scheduled" || status === "lineup";
 
-  const getResumeLabel = () => {
-    if (quarterCount === 2) {
-      return `Start helft ${currentQuarter}`;
-    }
-    return `Start kwart ${currentQuarter}`;
-  };
-
-  const getNextQuarterLabel = () => {
-    if (currentQuarter >= quarterCount) {
-      return "Einde wedstrijd";
-    }
-    if (quarterCount === 2) {
-      return `Einde helft ${currentQuarter}`;
-    }
-    return `Einde kwart ${currentQuarter}`;
-  };
+  const periodLabel = formatMatchPeriod(currentQuarter, quarterCount).toLowerCase();
+  const endLabel = isFinalSegment ? "Einde wedstrijd" : `Einde ${periodLabel}`;
 
   return (
     <section className="bg-white rounded-xl shadow-md p-4">
@@ -197,8 +184,8 @@ export function MatchControls({
               <ConfirmPeriodEnd
                 key={`${matchId}:${currentQuarter}:${quarterCount}`}
                 isFinalSegment={isFinalSegment}
-                periodLabel={quarterCount === 2 ? "helft" : "kwart"}
                 currentQuarter={currentQuarter}
+                quarterCount={quarterCount}
                 isLoading={isLoading}
                 onCancel={() => setEndPeriodConfirm(false)}
                 onConfirm={() => {
@@ -219,7 +206,7 @@ export function MatchControls({
                 disabled={isLoading}
                 className="w-full py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-xl min-h-[48px] active:scale-[0.98] transition-transform hover:bg-gray-50 hover:border-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isLoading ? "Bezig..." : getNextQuarterLabel()}
+                {isLoading ? "Bezig..." : endLabel}
               </button>
             ))}
 
@@ -254,7 +241,7 @@ export function MatchControls({
             disabled={isLoading}
             className="w-full py-4 bg-dia-black text-white text-xl font-bold rounded-xl min-h-[56px] active:scale-[0.98] transition-transform hover:bg-neutral-800 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Bezig..." : getResumeLabel()}
+            {isLoading ? "Bezig..." : `Start ${periodLabel}`}
           </button>
         </div>
       )}

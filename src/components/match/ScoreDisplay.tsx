@@ -3,6 +3,7 @@
 import { StatusBadge } from "@/components/StatusBadge";
 import { TeamLogo } from "@/components/TeamLogo";
 import { formatMatchDateNl, formatMatchTimeNl } from "@/lib/dateUtils";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import { MatchClock } from "./MatchClock";
 import type { MatchStatus } from "./types";
 
@@ -52,20 +53,14 @@ export function ScoreDisplay({
   const isHalftime = status === "halftime";
   const isFinished = status === "finished";
 
-  // Determine quarter/period label
-  const getQuarterLabel = () => {
+  const getPeriodLabel = () => {
     if (isHalftime) return "Rust";
     if (isFinished) return "Afgelopen";
-    if (isLive) {
-      if (quarterCount === 2) {
-        return `Helft ${currentQuarter}`;
-      }
-      return `Kwart ${currentQuarter}`;
-    }
+    if (isLive) return formatMatchPeriod(currentQuarter, quarterCount);
     return null;
   };
 
-  const quarterLabel = getQuarterLabel();
+  const periodLabel = getPeriodLabel();
 
   return (
     <div className="bg-dia-black text-white p-4 sm:p-6">
@@ -98,9 +93,9 @@ export function ScoreDisplay({
           <div className="text-7xl sm:text-8xl font-bold tabular-nums tracking-tight">
             {homeScore} - {awayScore}
           </div>
-          {quarterLabel && (
+          {periodLabel && (
             <div className="mt-2 text-lg font-medium opacity-90 flex items-center justify-center gap-2">
-              <span>{quarterLabel}</span>
+              <span>{periodLabel}</span>
               {(isLive || isHalftime || isFinished) && (
                 <MatchClock
                   currentQuarter={currentQuarter}

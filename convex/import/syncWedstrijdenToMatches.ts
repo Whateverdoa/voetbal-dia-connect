@@ -20,6 +20,7 @@ import {
 import { extractDiaMatch } from "./diaTeamNormalize";
 import { replaceMatchRoster } from "./matchRosterReplace";
 import { buildFinishedScorePatch, isLiveOrHalftime } from "./syncScoreApply";
+import { resolveImportedMatchPeriods } from "./importedMatchPeriods";
 
 /**
  * Return `YYYY-MM-DD` in Europe/Amsterdam for a given UTC ms timestamp.
@@ -231,7 +232,7 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
   let createdMatchPlayers = 0;
   let backfilledMatchRosters = 0;
   let skippedExisting = 0;
-  let skippedExistingWithResult = 0;
+  const skippedExistingWithResult = 0;
   let skippedNoDiaTeam = 0;
   let skippedUnknownTeam = 0;
   let skippedCancelled = 0;
@@ -468,6 +469,12 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
         extracted.isHome,
         wedstrijd.veld,
       );
+      const quarterCount = resolveImportedMatchPeriods({
+        teamSlug: team.slug,
+        teamName: team.name,
+        competition: wedstrijd.categorie,
+        matchType: wedstrijd.type,
+      }) ?? 4;
       const matchId = await ctx.db.insert("matches", {
         teamId: team._id,
         publicCode: code,
@@ -480,8 +487,8 @@ async function performSyncAll(ctx: MutationCtx, dryRun: boolean) {
         seasonKey: seasonKeyFromMs(wedstrijd.datum_ms),
         ...sportlinkIds,
         status: isFinished && hasOfficialScore ? "finished" : "scheduled",
-        currentQuarter: isFinished && hasOfficialScore ? 4 : 1,
-        quarterCount: 4,
+        currentQuarter: isFinished && hasOfficialScore ? quarterCount : 1,
+        quarterCount,
         homeScore: isFinished && hasOfficialScore ? homeGoals : 0,
         awayScore: isFinished && hasOfficialScore ? awayGoals : 0,
         showLineup: false,

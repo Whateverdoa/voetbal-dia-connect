@@ -190,9 +190,9 @@ describe('MatchControls', () => {
       expect(screen.getByText('Einde wedstrijd')).toBeInTheDocument();
     });
 
-    it('shows "Einde helft 1" for half 1 of 2', () => {
+    it('shows "Einde eerste helft" for half 1 of 2', () => {
       render(<MatchControls {...defaultProps} currentQuarter={1} quarterCount={2} />);
-      expect(screen.getByText('Einde helft 1')).toBeInTheDocument();
+      expect(screen.getByText('Einde eerste helft')).toBeInTheDocument();
     });
 
     it('shows "Einde wedstrijd" for half 2 of 2', () => {
@@ -222,14 +222,14 @@ describe('MatchControls', () => {
     });
 
     it.each([
-      { currentQuarter: 1, quarterCount: 2, label: 'helft 1' },
-      { currentQuarter: 1, quarterCount: 4, label: 'kwart 1' },
-      { currentQuarter: 2, quarterCount: 4, label: 'kwart 2' },
-      { currentQuarter: 3, quarterCount: 4, label: 'kwart 3' },
-    ])('beëindigt $label alleen na een bewuste bevestiging', async ({ currentQuarter, quarterCount, label }) => {
+      { currentQuarter: 1, quarterCount: 2, label: 'eerste helft', subject: 'de eerste helft' },
+      { currentQuarter: 1, quarterCount: 4, label: 'kwart 1', subject: 'kwart 1' },
+      { currentQuarter: 2, quarterCount: 4, label: 'kwart 2', subject: 'kwart 2' },
+      { currentQuarter: 3, quarterCount: 4, label: 'kwart 3', subject: 'kwart 3' },
+    ])('beëindigt $label alleen na een bewuste bevestiging', async ({ currentQuarter, quarterCount, label, subject }) => {
       render(<MatchControls {...defaultProps} currentQuarter={currentQuarter} quarterCount={quarterCount} />);
       fireEvent.click(screen.getByRole('button', { name: `Einde ${label}` }));
-      expect(screen.getByRole('alert')).toHaveTextContent(`Wil je ${label} beëindigen?`);
+      expect(screen.getByRole('alert')).toHaveTextContent(`Wil je ${subject} beëindigen?`);
       expect(mockNextQuarter).not.toHaveBeenCalled();
 
       const confirm = screen.getByRole('button', { name: 'Ja, beëindigen' });
@@ -246,19 +246,19 @@ describe('MatchControls', () => {
 
     it('annuleert zonder de helft te stoppen', () => {
       render(<MatchControls {...defaultProps} currentQuarter={1} quarterCount={2} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Einde helft 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Einde eerste helft' }));
       fireEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
-      expect(screen.getByRole('button', { name: 'Einde helft 1' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Einde eerste helft' })).toBeEnabled();
       expect(mockNextQuarter).not.toHaveBeenCalled();
     });
 
     it('vergeet de bevestiging als de coach de klokbediening verliest', () => {
       const { rerender } = render(<MatchControls {...defaultProps} currentQuarter={1} quarterCount={2} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Einde helft 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Einde eerste helft' }));
       rerender(<MatchControls {...defaultProps} currentQuarter={1} quarterCount={2} canControlClock={false} />);
       expect(screen.queryByRole('button', { name: 'Ja, beëindigen' })).not.toBeInTheDocument();
       rerender(<MatchControls {...defaultProps} currentQuarter={1} quarterCount={2} />);
-      expect(screen.getByRole('button', { name: 'Einde helft 1' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Einde eerste helft' })).toBeEnabled();
       expect(mockNextQuarter).not.toHaveBeenCalled();
     });
   });
@@ -279,9 +279,9 @@ describe('MatchControls', () => {
       expect(screen.getByText('Start kwart 4')).toBeInTheDocument();
     });
 
-    it('shows "Start helft 2" for halves format', () => {
+    it('shows "Start tweede helft" for halves format', () => {
       render(<MatchControls {...defaultProps} status="halftime" currentQuarter={2} quarterCount={2} />);
-      expect(screen.getByText('Start helft 2')).toBeInTheDocument();
+      expect(screen.getByText('Start tweede helft')).toBeInTheDocument();
     });
   });
 });

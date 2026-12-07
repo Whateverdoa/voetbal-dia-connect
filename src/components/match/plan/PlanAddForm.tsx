@@ -4,12 +4,9 @@ import { useState } from "react";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchPlayer, SubstitutionPlanKind } from "@/components/match/types";
 import { formatFieldLabel } from "@/lib/cards/formatCardName";
-import { periodWord } from "./planLabels";
 import type { PlanAddFormPayload } from "@/hooks/useSubstitutionPlanActions";
-import {
-  periodChipLabel,
-  suggestPeriodFromMinute,
-} from "@/lib/substitutions/suggestPeriodFromMinute";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
+import { suggestPeriodFromMinute } from "@/lib/substitutions/suggestPeriodFromMinute";
 
 function optionLabel(name: string, number?: number): string {
   return formatFieldLabel(name, number) || name;
@@ -211,7 +208,7 @@ export function PlanAddForm({
                       : "border border-gray-200 bg-white text-gray-700"
                   }`}
                 >
-                  {periodChipLabel(period, quarterCount)}
+                  {formatMatchPeriod(period, quarterCount)}
                 </button>
               );
             }
@@ -234,12 +231,13 @@ export function PlanAddForm({
         {suggestedQuarter != null ? (
           <p className="mt-1 text-xs text-gray-500">
             Minuut {parsedMinute} →{" "}
-            {periodChipLabel(suggestedQuarter, quarterCount)} (wordt
-            voorgesteld; tik H/K om te wijzigen)
+            {formatMatchPeriod(suggestedQuarter, quarterCount)}. Tik op een
+            andere periode om dit te wijzigen.
           </p>
         ) : (
           <p className="mt-1 text-xs text-gray-500">
-            Laat de minuut leeg voor start van {periodWord(quarterCount)}.
+            Laat de minuut leeg om de wissel bij het begin van de gekozen
+            periode te plannen.
           </p>
         )}
       </div>

@@ -59,7 +59,7 @@ export function PlanRowList({
     <div className="space-y-2">
       <p className="text-sm font-semibold">Openstaand ({pending.length})</p>
       <p className="text-xs text-gray-500">
-        Rustwissels gaan automatisch in bij de start van de tweede helft.
+        Rustwissels gaan automatisch in bij de hervatting na de grote rust.
         Gebruik voor andere wissels ‘Wissel uitvoeren’.
       </p>
       {pending.length === 0 ? (

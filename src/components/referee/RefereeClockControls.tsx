@@ -6,6 +6,7 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import type { MatchStatus } from "@/components/match/types";
 import { createCorrelationId } from "@/lib/correlationId";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import { BreakClock } from "@/components/match/BreakClock";
 import { StoppageControls } from "@/components/match/StoppageControls";
 
@@ -75,7 +76,7 @@ export function RefereeClockControls({
     }
   };
 
-  const quarterLabel = quarterCount === 2 ? "helft" : "kwart";
+  const periodLabel = formatMatchPeriod(currentQuarter, quarterCount).toLowerCase();
   const Wrapper = embedded ? "div" : "section";
 
   return (
@@ -170,7 +171,7 @@ export function RefereeClockControls({
                   disabled={isLoading}
                   className="py-4 border-2 border-gray-300 text-gray-700 font-semibold rounded-xl min-h-[64px] active:scale-[0.98] transition-transform hover:bg-gray-50 hover:border-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isLoading ? "Bezig..." : `Einde ${quarterLabel} ${currentQuarter}`}
+                  {isLoading ? "Bezig..." : `Einde ${periodLabel}`}
                 </button>
               )}
             </div>
@@ -191,7 +192,7 @@ export function RefereeClockControls({
             disabled={isLoading}
             className="w-full py-5 bg-dia-green text-white text-xl font-bold rounded-xl min-h-[64px] active:scale-[0.98] transition-transform hover:bg-dia-green-dark shadow-lg disabled:opacity-50"
           >
-            {isLoading ? "Bezig..." : `Start ${quarterLabel} ${currentQuarter}`}
+            {isLoading ? "Bezig..." : `Start ${periodLabel}`}
           </button>
         </div>
       )}

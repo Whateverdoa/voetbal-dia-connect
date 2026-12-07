@@ -1,5 +1,6 @@
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatFieldLabel } from "@/lib/cards/formatCardName";
+import { formatMatchPeriod, matchPeriodWord } from "@/lib/matchPeriodLabels";
 import type {
   MatchPlayer,
   SubstitutionPlanKind,
@@ -34,10 +35,6 @@ export type PresentPlanRow = {
   inDisplayName: string;
 };
 
-export function periodWord(quarterCount: number): string {
-  return quarterCount === 2 ? "helft" : "kwart";
-}
-
 /**
  * Dutch name for a plan kind. Single source for both the coach panel and the TV
  * sidebar, so the two can't drift apart on the one distinction that decides
@@ -51,17 +48,16 @@ export function timingLabel(
   row: Pick<PresentPlanRow, "targetQuarter" | "targetMinute">,
   quarterCount: number
 ): string {
-  const period = periodWord(quarterCount);
   if (row.targetQuarter != null && row.targetMinute != null) {
-    return `${period} ${row.targetQuarter} · min ~${row.targetMinute}`;
+    return `${formatMatchPeriod(row.targetQuarter, quarterCount)} · min ~${row.targetMinute}`;
   }
   if (row.targetQuarter != null) {
-    return `start ${period} ${row.targetQuarter}`;
+    return `start ${formatMatchPeriod(row.targetQuarter, quarterCount).toLowerCase()}`;
   }
   if (row.targetMinute != null) {
     return `min ~${row.targetMinute}`;
   }
-  return `start ${period}`;
+  return `start ${matchPeriodWord(quarterCount)}`;
 }
 
 /**

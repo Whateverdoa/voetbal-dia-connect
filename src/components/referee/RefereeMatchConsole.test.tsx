@@ -6,7 +6,6 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { RefereeMatchConsole } from "./RefereeMatchConsole";
 
-vi.mock("./RefereeMatchHeader", () => ({ RefereeMatchHeader: () => null }));
 vi.mock("./RefereeScoreFlow", () => ({ RefereeScoreFlow: () => null }));
 vi.mock("./RefereeCardControls", () => ({ RefereeCardControls: () => null }));
 vi.mock("@/components/match/EventTimeline", () => ({ EventTimeline: () => null }));
@@ -50,7 +49,7 @@ describe("referee period-end protection", () => {
   });
 
   it.each([
-    { quarterCount: 2, currentQuarter: 1, button: "Einde helft 1", question: "Wil je helft 1 beëindigen?" },
+    { quarterCount: 2, currentQuarter: 1, button: "Einde eerste helft", question: "Wil je de eerste helft beëindigen?" },
     { quarterCount: 4, currentQuarter: 1, button: "Einde kwart 1", question: "Wil je kwart 1 beëindigen?" },
     { quarterCount: 4, currentQuarter: 2, button: "Einde kwart 2", question: "Wil je kwart 2 beëindigen?" },
     { quarterCount: 4, currentQuarter: 3, button: "Einde kwart 3", question: "Wil je kwart 3 beëindigen?" },
@@ -85,10 +84,10 @@ describe("referee period-end protection", () => {
   it("allows an accidental tap to be cancelled without stopping the clock", () => {
     render(<RefereeMatchConsole {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Einde helft 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Einde eerste helft" }));
     fireEvent.click(screen.getByRole("button", { name: "Annuleren" }));
 
-    expect(screen.getByRole("button", { name: "Einde helft 1" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Einde eerste helft" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Ja, beëindigen" })).not.toBeInTheDocument();
     expect(nextQuarter).not.toHaveBeenCalled();
     expect(otherMutation).not.toHaveBeenCalled();
@@ -97,24 +96,24 @@ describe("referee period-end protection", () => {
   it("expires an unanswered confirmation and protects the next attempt too", () => {
     render(<RefereeMatchConsole {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Einde helft 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Einde eerste helft" }));
     act(() => vi.advanceTimersByTime(5000));
 
     expect(screen.queryByRole("button", { name: "Ja, beëindigen" })).not.toBeInTheDocument();
     expect(nextQuarter).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Einde helft 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Einde eerste helft" }));
     expect(screen.getByRole("button", { name: "Ja, beëindigen" })).toBeDisabled();
   });
 
   it.each([
-    { update: { status: "halftime" as const, currentQuarter: 2 }, nextButton: "Start helft 2" },
+    { update: { status: "halftime" as const, currentQuarter: 2 }, nextButton: "Start tweede helft" },
     { update: { currentQuarter: 2 }, nextButton: "Einde match" },
-    { update: { matchId: "match2" as Id<"matches"> }, nextButton: "Einde helft 1" },
+    { update: { matchId: "match2" as Id<"matches"> }, nextButton: "Einde eerste helft" },
     { update: { quarterCount: 4 }, nextButton: "Einde kwart 1" },
   ])("discards confirmation when the match context changes to $nextButton", ({ update, nextButton }) => {
     const { rerender } = render(<RefereeMatchConsole {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Einde helft 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Einde eerste helft" }));
     act(() => vi.advanceTimersByTime(600));
 
     rerender(<RefereeMatchConsole {...props} {...update} />);
@@ -145,7 +144,7 @@ describe("referee period-end protection", () => {
     nextQuarter.mockReturnValueOnce(pending.promise);
     render(<RefereeMatchConsole {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Einde helft 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Einde eerste helft" }));
     act(() => vi.advanceTimersByTime(600));
     fireEvent.click(screen.getByRole("button", { name: "Ja, beëindigen" }));
 
@@ -156,5 +155,17 @@ describe("referee period-end protection", () => {
     expect(nextQuarter).toHaveBeenCalledTimes(1);
 
     await act(async () => { pending.resolve(undefined); });
+  });
+
+  it.each([
+    { currentQuarter: 1, quarterCount: 2, periodLabel: "Eerste helft" },
+    { currentQuarter: 2, quarterCount: 2, periodLabel: "Tweede helft" },
+    { currentQuarter: 3, quarterCount: 4, periodLabel: "Kwart 3" },
+  ])("shows $periodLabel in the clock header, including during an interruption", ({ currentQuarter, quarterCount, periodLabel }) => {
+    const { rerender } = render(<RefereeMatchConsole {...props} currentQuarter={currentQuarter} quarterCount={quarterCount} />);
+    expect(screen.getByText(periodLabel)).toBeVisible();
+
+    rerender(<RefereeMatchConsole {...props} currentQuarter={currentQuarter} quarterCount={quarterCount} activeStoppageStartedAt={1} />);
+    expect(screen.getByText(`${periodLabel} - onderbreking`)).toBeVisible();
   });
 });

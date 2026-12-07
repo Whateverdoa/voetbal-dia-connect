@@ -1,5 +1,6 @@
 import { formatAssistLine } from "@/lib/assistKind";
 import { describeGoalEvent } from "@/lib/goalEventText";
+import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 import type { MatchEvent } from "./types";
 
 interface TimelineSectionProps {
@@ -7,6 +8,7 @@ interface TimelineSectionProps {
   teamName: string;
   opponentName: string;
   isScheduled: boolean;
+  quarterCount: number;
 }
 
 export function TimelineSection({
@@ -14,6 +16,7 @@ export function TimelineSection({
   teamName,
   opponentName,
   isScheduled,
+  quarterCount,
 }: TimelineSectionProps) {
   return (
     <section className="bg-white rounded-xl shadow-sm p-4">
@@ -32,6 +35,7 @@ export function TimelineSection({
               event={event}
               teamName={teamName}
               opponentName={opponentName}
+              quarterCount={quarterCount}
             />
           ))}
         </div>
@@ -44,9 +48,10 @@ interface TimelineEventProps {
   event: MatchEvent;
   teamName: string;
   opponentName: string;
+  quarterCount: number;
 }
 
-function TimelineEvent({ event, teamName, opponentName }: TimelineEventProps) {
+function TimelineEvent({ event, teamName, opponentName, quarterCount }: TimelineEventProps) {
   const wallClockTime = new Date(event.timestamp).toLocaleTimeString("nl-NL", {
     hour: "2-digit",
     minute: "2-digit",
@@ -86,11 +91,11 @@ function TimelineEvent({ event, teamName, opponentName }: TimelineEventProps) {
       return null;
     case "quarter_start":
       icon = "▶️";
-      text = event.quarter === 1 ? "Wedstrijd gestart" : `Kwart ${event.quarter} gestart`;
+      text = event.quarter === 1 ? "Wedstrijd gestart" : `${formatMatchPeriod(event.quarter, quarterCount)} gestart`;
       break;
     case "quarter_end":
       icon = "⏸️";
-      text = `Einde kwart ${event.quarter}`;
+      text = `Einde ${formatMatchPeriod(event.quarter, quarterCount).toLowerCase()}`;
       break;
     default:
       text = event.type;

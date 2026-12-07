@@ -3,7 +3,6 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchPlayer, SubstitutionPlanRow } from "@/components/match/types";
 import {
   names,
-  periodWord,
   rowBadge,
   rowBadgeClass,
   rowKind,
@@ -54,18 +53,13 @@ describe("planLabels", () => {
     expect(names([])).toBe("geen");
   });
 
-  it("picks helft vs kwart wording", () => {
-    expect(periodWord(2)).toBe("helft");
-    expect(periodWord(4)).toBe("kwart");
-  });
-
-  it("builds compact timing labels for quarter, minute, both, and neither", () => {
+  it("builds timing labels for the period, minute, both, and neither", () => {
     expect(
       timingLabel(plan({ _id: "1" as Id<"substitutionPlans">, kind: "substitution", status: "pending", targetQuarter: 2, targetMinute: 15 }), 4)
-    ).toBe("K2 · ~15");
+    ).toBe("Kwart 2 · ~15");
     expect(
       timingLabel(plan({ _id: "2" as Id<"substitutionPlans">, kind: "substitution", status: "pending", targetQuarter: 1 }), 2)
-    ).toBe("H1");
+    ).toBe("Eerste helft");
     expect(
       timingLabel(plan({ _id: "3" as Id<"substitutionPlans">, kind: "substitution", status: "pending", targetMinute: 40 }), 4)
     ).toBe("~40'");

@@ -88,12 +88,12 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
       <header
         className={`p-6 text-white ${
           isLive
-            ? "bg-gradient-to-b from-dia-black to-neutral-900"
+            ? "bg-gradient-to-b from-[#237A48] to-[#14532D]"
             : isHalftime
-            ? "bg-gradient-to-b from-orange-500 to-orange-600"
+            ? "bg-gradient-to-b from-[#B84A0D] to-[#963607]"
             : isFinished
-            ? "bg-gradient-to-b from-red-600 to-red-700"
-            : "bg-gradient-to-b from-blue-600 to-blue-700"
+            ? "bg-gradient-to-b from-[#64746D] to-[#47554E]"
+            : "bg-gradient-to-b from-[#365B80] to-[#28445F]"
         }`}
       >
         <div className="max-w-lg mx-auto">
@@ -101,7 +101,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           <div className="flex flex-col items-center gap-3 mb-4">
             <div className="flex items-center gap-2">
               {isLive && (
-                <span className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
                   LIVE
                   <MatchClock
@@ -117,7 +117,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                 </span>
               )}
               {isHalftime && (
-                <span className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   RUST
                   <MatchClock
                     currentQuarter={match.currentQuarter}
@@ -130,7 +130,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                 </span>
               )}
               {isFinished && (
-                <span className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   AFGELOPEN
                   <MatchClock
                     currentQuarter={match.currentQuarter}
@@ -153,7 +153,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                 </span>
               )}
               {isScheduled && (
-                <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   NOG NIET BEGONNEN
                 </span>
               )}
@@ -280,7 +280,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
         )}
 
         {/* Goals section */}
-        <GoalsSection events={publicEvents} teamName={match.teamName} />
+        <GoalsSection events={publicEvents} teamName={match.teamName} quarterCount={match.quarterCount} />
 
         {/* Timeline section */}
         <TimelineSection
@@ -288,6 +288,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           teamName={match.teamName}
           opponentName={match.opponent}
           isScheduled={isScheduled}
+          quarterCount={match.quarterCount}
         />
 
         {match.teamSlug && (

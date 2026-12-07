@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
+import { isWedstrijdzakenPilot, wedstrijdzakenPilotPath } from "@/lib/wedstrijdzakenPilot";
 import {
   hasRole,
   parseRolesFromSessionClaims,
@@ -66,6 +67,11 @@ const clerkHandler = hasClerkEnv
   : null;
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (isWedstrijdzakenPilot) {
+    if (req.nextUrl.pathname === wedstrijdzakenPilotPath) return NextResponse.next();
+    return NextResponse.redirect(new URL(wedstrijdzakenPilotPath, req.url));
+  }
+
   if (!clerkHandler) {
     if (isRoleOnboardingRoute(req)) {
       return NextResponse.redirect(new URL("/", req.url));

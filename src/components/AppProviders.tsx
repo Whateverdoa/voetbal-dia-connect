@@ -14,7 +14,7 @@ const hasClerkPublishableKey = Boolean(
 export function AppProviders({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // This public, in-memory example must also work without auth or backend connectivity.
-  if (pathname === "/demo/wisselmodule") return <>{children}</>;
+  if (pathname === "/demo/wisselmodule" || pathname === "/wedstrijddag") return <>{children}</>;
 
   const content = (
     <ConvexClientProvider>

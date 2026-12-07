@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ConvexProvider, ConvexReactClient, useConvexConnectionState, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { activeSeasonKey } from "@/lib/season";
-import { MatchdayTv, matchStatus, tvPageSize, type BoardMatch } from "@/components/matchday-board/MatchdayTv";
+import { BoardClub, MatchdayTv, matchStatus, tvPageSize, type BoardMatch } from "@/components/matchday-board/MatchdayTv";
 
 const clubZone = "Europe/Amsterdam";
 const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: clubZone, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -14,13 +14,13 @@ const longDate = new Intl.DateTimeFormat("nl-NL", { timeZone: clubZone, weekday:
 const localTime = new Intl.DateTimeFormat("nl-NL", { timeZone: clubZone, hour: "2-digit", minute: "2-digit" });
 const rank: Record<BoardMatch["state"], number> = { live: 0, halftime: 0, scheduled: 1, finished: 2 };
 const demoMatches: BoardMatch[] = [
-  { id: "1", team: "DIA JO13-2", opponent: "Voorbeeld FC", time: "09:30", field: "Veld 2", isHome: true, state: "live", score: "2–1" },
-  { id: "2", team: "DIA JO15-1", opponent: "SV Oefenveld", time: "09:45", field: "Veld 1", isHome: true, state: "halftime", score: "0–0" },
-  { id: "3", team: "DIA JO11-1", opponent: "FC De Linde", time: "11:00", field: "Veld 3A", isHome: true, state: "scheduled", score: null },
-  { id: "4", team: "DIA JO17-1", opponent: "VV Noordpark", time: "11:30", field: "Veld 1", isHome: true, state: "scheduled", score: null },
-  { id: "5", team: "DIA JO19-1", opponent: "SC De Beek", time: "12:15", field: "Veld 2", isHome: true, state: "scheduled", score: null },
+  { id: "1", team: "DIA JO13-2", opponent: "VV Bavel JO13-2", time: "09:30", field: "Veld 2", isHome: true, state: "live", score: "2–1" },
+  { id: "2", team: "DIA JO15-1", opponent: "Baronie JO15-1", time: "09:45", field: "Veld 1", isHome: true, state: "halftime", score: "0–0" },
+  { id: "3", team: "DIA JO11-1", opponent: "JEKA JO11-1", time: "11:00", field: "Veld 3A", isHome: true, state: "scheduled", score: null },
+  { id: "4", team: "DIA JO17-1", opponent: "Boeimeer JO17-1", time: "11:30", field: "Veld 1", isHome: true, state: "scheduled", score: null },
+  { id: "5", team: "DIA JO19-1", opponent: "Beek Vooruit JO19-1", time: "12:15", field: "Veld 2", isHome: true, state: "scheduled", score: null },
   { id: "6", team: "DIA JO10-2", opponent: "SV Voorbeeld", time: "08:45", field: "Veld 3B", isHome: true, state: "finished", score: "3–2" },
-  { id: "7", team: "DIA JO14-1", opponent: "VV Oefenclub", time: "10:30", field: "Uit", isHome: false, state: "scheduled", score: null },
+  { id: "7", team: "DIA JO14-1", opponent: "UVV’40 JO14-1", time: "10:30", field: "Uit", isHome: false, state: "scheduled", score: null },
 ];
 const url = process.env.NEXT_PUBLIC_CONVEX_URL;
 const client = url ? new ConvexReactClient(url) : null;
@@ -73,7 +73,12 @@ function Board({ matches, dateLabel, tv, demo, notice }: { matches: BoardMatch[]
               <thead className="border-b border-[#759183] text-xs uppercase tracking-widest text-[#B6C5B9]"><tr>{["Tijd", "Wedstrijd", "Veld", "Stand", "Status"].map((heading) => <th key={heading} scope="col" className="whitespace-nowrap px-3 pb-3 first:pl-0">{heading}</th>)}</tr></thead>
               <tbody>
                 {visible.map((m) => {
-                  const names = m.isHome ? m.team + " – " + m.opponent : m.opponent + " – " + m.team;
+                  const dia = { name: m.team, logoUrl: m.clubLogoUrl };
+                  const opponent = { name: m.opponent, logoUrl: m.opponentLogoUrl };
+                  const [home, away] = m.isHome ? [dia, opponent] : [opponent, dia];
+                  const names = <span className="inline-flex flex-wrap items-center gap-2">
+                    <BoardClub {...home} /><span aria-hidden="true">–</span><BoardClub {...away} />
+                  </span>;
                   return <tr key={m.id} className="border-b border-[#476457] hover:bg-[#12251A]">
                     <td className="py-4 pr-3 font-bold tabular-nums">{m.time}</td>
                     <th scope="row" className="px-3 text-base font-semibold">{m.href ? <Link className="underline decoration-[#759183] underline-offset-4 hover:text-[#B1DF81] focus-visible:outline-2 focus-visible:outline-[#B1DF81]" href={m.href}>{names}</Link> : names}</th>
@@ -122,6 +127,7 @@ function LiveBoard({ tv }: { tv: boolean }) {
     if (state !== "scheduled" && state !== "live" && state !== "halftime" && state !== "finished") return [];
     return [{
       id: r._id, team: r.teamName, opponent: r.opponent, time: localTime.format(r.scheduledAt),
+      clubLogoUrl: r.clubLogoUrl ?? r.teamLogoUrl, opponentLogoUrl: r.opponentLogoUrl,
       field: r.isHome ? (r.venueField ?? "—") : "Uit", state, isHome: r.isHome,
       score: state === "scheduled" ? null : r.homeScore + "–" + r.awayScore,
       href: r.publicCode ? "/live/" + encodeURIComponent(r.publicCode) : undefined,

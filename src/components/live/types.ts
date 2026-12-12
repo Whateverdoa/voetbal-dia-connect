@@ -1,11 +1,13 @@
 // Shared types for live match components
 import type { AssistKind } from "@/lib/assistKind";
+import type { PublicMatchStatus } from "@/types/publicMatch";
 
 export interface MatchData {
   id: string;
   opponent: string;
   isHome: boolean;
-  status: "scheduled" | "lineup" | "live" | "halftime" | "finished";
+  status: PublicMatchStatus;
+  cancelledAt?: number;
   currentQuarter: number;
   quarterCount: number;
   regulationDurationMinutes?: number;

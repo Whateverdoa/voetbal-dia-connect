@@ -37,13 +37,14 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
   const canCoach = hasRole(roles, "coach");
   const canReferee = hasRole(roles, "referee");
   const canAdmin = hasRole(roles, "admin");
-  const isLive = match.status === "live";
+  const isCancelled = match.cancelledAt != null;
+  const isLive = !isCancelled && match.status === "live";
   const hasInterruption = isLive && match.activeStoppageStartedAt != null;
-  const isHalftime = match.status === "halftime";
+  const isHalftime = !isCancelled && match.status === "halftime";
   const isFinished = match.status === "finished";
-  const isScheduled = match.status === "scheduled" || match.status === "lineup";
+  const isScheduled = !isCancelled && (match.status === "scheduled" || match.status === "lineup");
   const hasStoppageAdvice =
-    !isFinished && (match.stoppageAdvisoryMs ?? 0) > 0;
+    !isCancelled && !isFinished && (match.stoppageAdvisoryMs ?? 0) > 0;
 
   // Track previous scores for goal animation
   const prevScoresRef = useRef({ home: match.homeScore, away: match.awayScore });
@@ -57,7 +58,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
     const homeScored = match.homeScore > prev.home;
     const awayScored = match.awayScore > prev.away;
 
-    if (homeScored || awayScored) {
+    if (!isCancelled && (homeScored || awayScored)) {
       // Determine if it's "our" goal (DIA team)
       const ourGoal = match.isHome ? homeScored : awayScored;
       setIsOurGoal(ourGoal);
@@ -66,7 +67,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
     }
 
     prevScoresRef.current = { home: match.homeScore, away: match.awayScore };
-  }, [match.homeScore, match.awayScore, match.isHome, notify]);
+  }, [match.homeScore, match.awayScore, match.isHome, isCancelled, notify]);
 
   const handleGoalCelebrationComplete = useCallback(() => {
     setShowGoalCelebration(false);
@@ -79,7 +80,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
     <main className="min-h-screen bg-gray-50">
       {/* Goal celebration overlay */}
       <GoalCelebration
-        show={showGoalCelebration}
+        show={!isCancelled && showGoalCelebration}
         isOurGoal={isOurGoal}
         onComplete={handleGoalCelebrationComplete}
       />
@@ -91,7 +92,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
             ? "bg-gradient-to-b from-[#237A48] to-[#14532D]"
             : isHalftime
             ? "bg-gradient-to-b from-[#B84A0D] to-[#963607]"
-            : isFinished
+            : isFinished || isCancelled
             ? "bg-gradient-to-b from-[#64746D] to-[#47554E]"
             : "bg-gradient-to-b from-[#365B80] to-[#28445F]"
         }`}
@@ -100,6 +101,9 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
           {/* Status and quarter progress */}
           <div className="flex flex-col items-center gap-3 mb-4">
             <div className="flex items-center gap-2">
+              {isCancelled && (
+                <span className="rounded-full bg-black/30 px-3 py-1 text-sm font-medium">Afgelast</span>
+              )}
               {isLive && (
                 <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
@@ -129,7 +133,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
                   />
                 </span>
               )}
-              {isFinished && (
+              {!isCancelled && isFinished && (
                 <span className="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full text-sm font-medium">
                   AFGELOPEN
                   <MatchClock
@@ -172,7 +176,7 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
             ) : null}
 
             {/* Quarter progress indicator */}
-            {!isScheduled && (
+            {!isCancelled && !isScheduled && (
               <QuarterProgress
                 currentQuarter={match.currentQuarter}
                 quarterCount={match.quarterCount}
@@ -199,12 +203,17 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
             </div>
 
             <div className="px-6">
-              <ScoreWithAnimation
-                homeScore={match.homeScore}
-                awayScore={match.awayScore}
-                previousHomeScore={prevScoresRef.current.home}
-                previousAwayScore={prevScoresRef.current.away}
-              />
+              {isCancelled && !isFinished ? (
+                <span className="text-sm text-white/85">Geen uitslag</span>
+              ) : (
+                <ScoreWithAnimation
+                  key={String(isCancelled)}
+                  homeScore={match.homeScore}
+                  awayScore={match.awayScore}
+                  previousHomeScore={isCancelled ? undefined : prevScoresRef.current.home}
+                  previousAwayScore={isCancelled ? undefined : prevScoresRef.current.away}
+                />
+              )}
             </div>
 
             <div className="text-center flex-1 flex flex-col items-center gap-1">
@@ -230,10 +239,11 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
               code={code}
               teamName={match.teamName}
               opponent={match.opponent}
+              isCancelled={isCancelled}
             />
           </div>
 
-          {(canCoach || canReferee) && (
+          {!isCancelled && (canCoach || canReferee) && (
             <nav aria-label="Wedstrijd bedienen" className="mt-3 flex flex-wrap gap-2">
               {canCoach && (
                 <Link
@@ -258,15 +268,17 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
 
       <div className="max-w-lg mx-auto p-4 space-y-4">
         {/* Connection indicator and sound toggle */}
-        <div className="flex items-center justify-between">
-          <LiveConnectionIndicator isConnected={isConnected} />
-          <SoundToggle />
-        </div>
+        {!isCancelled && (
+          <div className="flex items-center justify-between">
+            <LiveConnectionIndicator isConnected={isConnected} />
+            <SoundToggle />
+          </div>
+        )}
 
-        <PublicRefereeLabel match={match} className="block px-1 text-center text-xs text-gray-500" />
+        {!isCancelled && <PublicRefereeLabel match={match} className="block px-1 text-center text-xs text-gray-500" />}
 
         {/* Lineup section */}
-        {match.showLineup && match.lineup && (
+        {(!isCancelled || isFinished) && match.showLineup && match.lineup && (
           <>
             {(match.status === "live" || match.status === "halftime" || match.status === "lineup") && (
               <LivePitchSection
@@ -280,16 +292,18 @@ export function LiveMatch({ match, code, isConnected }: LiveMatchProps) {
         )}
 
         {/* Goals section */}
-        <GoalsSection events={publicEvents} teamName={match.teamName} quarterCount={match.quarterCount} />
-
-        {/* Timeline section */}
-        <TimelineSection
-          events={publicEvents}
-          teamName={match.teamName}
-          opponentName={match.opponent}
-          isScheduled={isScheduled}
-          quarterCount={match.quarterCount}
-        />
+        {(!isCancelled || publicEvents.length > 0) && (
+          <>
+            <GoalsSection events={publicEvents} teamName={match.teamName} quarterCount={match.quarterCount} />
+            <TimelineSection
+              events={publicEvents}
+              teamName={match.teamName}
+              opponentName={match.opponent}
+              isScheduled={isScheduled}
+              quarterCount={match.quarterCount}
+            />
+          </>
+        )}
 
         {match.teamSlug && (
           <TeamLinksSection

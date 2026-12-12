@@ -36,6 +36,13 @@ const statusGroups = [
     dotClass: "bg-red-500",
     labelClass: "text-red-600",
   },
+  {
+    key: "cancelled" as const,
+    label: "Afgelast",
+    group: "cancelled" as const,
+    dotClass: "bg-gray-500",
+    labelClass: "text-gray-700",
+  },
 ];
 
 const TIME_FILTER_LABELS: Record<TimeFilter, string> = {
@@ -47,7 +54,7 @@ const TIME_FILTER_LABELS: Record<TimeFilter, string> = {
 
 const TIME_FILTER_HELP: Record<TimeFilter, string> = {
   weekend:
-    "Live wedstrijden plus geplande en afgelopen wedstrijden in het weekendvenster (vrij–zon).",
+    "Live wedstrijden plus wedstrijden in het weekendvenster (vrij–zon).",
   today: "Live wedstrijden plus wedstrijden met een aanvang vandaag (lokale tijd).",
   week: "Live wedstrijden plus wedstrijden in de huidige kalenderweek (ma–zo).",
   all: "Alle zichtbare wedstrijden in de app.",
@@ -67,7 +74,7 @@ function sortMatchesInGroup(
   if (groupKey === "scheduled") {
     return copy.sort((a, b) => (a.scheduledAt ?? Infinity) - (b.scheduledAt ?? Infinity));
   }
-  if (groupKey === "finished") {
+  if (groupKey === "finished" || groupKey === "cancelled") {
     return copy.sort((a, b) => (b.scheduledAt ?? 0) - (a.scheduledAt ?? 0));
   }
   return copy.sort((a, b) => (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0));

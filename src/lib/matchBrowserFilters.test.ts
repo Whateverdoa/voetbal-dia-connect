@@ -47,6 +47,15 @@ describe("filterMatchesForBrowser", () => {
     expect(out).toHaveLength(1);
   });
 
+  it("keeps cancelled matches within the selected time window", () => {
+    const now = new Date("2026-04-10T12:00:00").getTime();
+    const cancelledToday = base({ _id: "today", cancelledAt: 0, scheduledAt: now });
+    const cancelledEarlier = base({ _id: "past", cancelledAt: now, status: "live", scheduledAt: now - 86_400_000 });
+
+    expect(filterMatchesForBrowser([cancelledToday, cancelledEarlier], "", "today", "all", now))
+      .toEqual([cancelledToday]);
+  });
+
   it("filters by thuis (clubteam home) only", () => {
     const now = Date.now();
     const matches = [
@@ -71,6 +80,13 @@ describe("filterMatchesForBrowser", () => {
 });
 
 describe("browserListGroup", () => {
+  it.each(["scheduled", "lineup", "live", "halftime", "finished"] as const)(
+    "groups cancellations separately from stored status %s",
+    (status) => {
+      expect(browserListGroup({ status, scheduledAt: 1, cancelledAt: 0 }, 100_000_000)).toBe("cancelled");
+    },
+  );
+
   it("moves overdue scheduled matches out of Gepland", () => {
     const now = Date.parse("2026-08-30T15:00:00+02:00");
     const kickoff = Date.parse("2026-08-29T08:30:00+02:00");

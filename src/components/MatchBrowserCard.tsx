@@ -20,10 +20,11 @@ type Props = {
 
 /** Full-width list row for the homepage match browser (single column stack). */
 export function MatchBrowserCard({ match, now = Date.now() }: Props) {
-  const isLive = match.status === "live" || match.status === "halftime";
   const listGroup = browserListGroup(match, now);
+  const isLive = listGroup === "live";
+  const isCancelled = listGroup === "cancelled";
   const awaitingOfficial = isScheduledKickoffOverdue(match, now);
-  const showScore = match.status !== "scheduled" && !awaitingOfficial;
+  const showScore = isCancelled ? match.status === "finished" : match.status !== "scheduled" && !awaitingOfficial;
   const diaLogo = resolveLogoUrl(match.teamLogoUrl, match.clubLogoUrl);
 
   const homeName = match.isHome ? match.teamName : match.opponent;
@@ -32,7 +33,12 @@ export function MatchBrowserCard({ match, now = Date.now() }: Props) {
   const awayLogo = match.isHome ? (match.opponentLogoUrl ?? null) : diaLogo;
 
   const timeColumn =
-    isLive ? (
+    isCancelled ? (
+      <div className="flex flex-col gap-0.5 text-[11px] leading-tight text-gray-600">
+        <span className="font-bold">Afgelast</span>
+        {match.scheduledAt != null && <span className="tabular-nums">{formatMatchDate(match.scheduledAt)}</span>}
+      </div>
+    ) : isLive ? (
       <div className="flex flex-col gap-0.5">
         <span className="text-[11px] font-bold uppercase tracking-wide text-dia-black">Live</span>
         <span className="text-[10px] text-gray-500">
@@ -97,7 +103,7 @@ export function MatchBrowserCard({ match, now = Date.now() }: Props) {
           {match.isHome && match.venueField ? (
             <span className="text-dia-black/70">{match.venueField}</span>
           ) : null}
-          <PublicRefereeLabel match={match} />
+          {!isCancelled && <PublicRefereeLabel match={match} />}
         </div>
       </div>
     </Link>

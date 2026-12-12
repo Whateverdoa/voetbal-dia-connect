@@ -3,8 +3,7 @@
  * Used by MatchBrowser and Standen page.
  */
 
-// Includes "lineup" for TypeScript compatibility with the full Convex schema type,
-// even though listPublicMatches filters it out before returning.
+// Matches the Convex lifecycle; cancellation is a separate field.
 export type PublicMatchStatus = "scheduled" | "lineup" | "live" | "halftime" | "finished";
 
 export interface PublicMatch {
@@ -13,6 +12,7 @@ export interface PublicMatch {
   opponent: string;
   isHome: boolean;
   status: PublicMatchStatus;
+  cancelledAt?: number;
   homeScore: number;
   awayScore: number;
   currentQuarter: number;

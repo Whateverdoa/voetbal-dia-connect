@@ -6,16 +6,18 @@ const liveStatuses = new Set<PublicMatch["status"]>(["live", "halftime"]);
 /** Default youth kickoff length + buffer before we treat "scheduled" as played. */
 const OVERDUE_AFTER_MINUTES = 75;
 
-export type BrowserListGroup = "live" | "scheduled" | "finished";
+export type BrowserListGroup = "live" | "scheduled" | "finished" | "cancelled";
+type BrowserStatusMatch = Pick<PublicMatch, "status" | "scheduledAt" | "cancelledAt">;
 
 /**
  * Sportlink often never publishes O7–O10 scores. After kickoff those rows
  * must not stay in "Gepland".
  */
 export function isScheduledKickoffOverdue(
-  match: Pick<PublicMatch, "status" | "scheduledAt">,
+  match: BrowserStatusMatch,
   now: number,
 ): boolean {
+  if (match.cancelledAt != null) return false;
   if (match.status !== "scheduled" && match.status !== "lineup") return false;
   if (match.scheduledAt == null || !Number.isFinite(match.scheduledAt)) {
     return false;
@@ -24,10 +26,11 @@ export function isScheduledKickoffOverdue(
 }
 
 export function browserListGroup(
-  match: Pick<PublicMatch, "status" | "scheduledAt">,
+  match: BrowserStatusMatch,
   now: number,
 ): BrowserListGroup {
-  if (liveStatuses.has(match.status as PublicMatch["status"])) return "live";
+  if (match.cancelledAt != null) return "cancelled";
+  if (liveStatuses.has(match.status)) return "live";
   if (match.status === "finished") return "finished";
   if (isScheduledKickoffOverdue(match, now)) return "finished";
   return "scheduled";
@@ -93,7 +96,7 @@ function matchPassesTimeFilter(
   now: number
 ): boolean {
   if (timeFilter === "all") return true;
-  if (liveStatuses.has(match.status)) return true;
+  if (match.cancelledAt == null && liveStatuses.has(match.status)) return true;
 
   const at = match.scheduledAt;
   if (at == null) return false;

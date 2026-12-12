@@ -23,8 +23,8 @@ function isToday(ts: number): boolean {
 }
 
 /** Live matches are always "today" regardless of scheduledAt */
-function isTodayMatch(m: PublicMatch): boolean {
-  if (m.status === "live" || m.status === "halftime") return true;
+function isTodayMatch(m: PublicMatch, now: number): boolean {
+  if (browserListGroup(m, now) === "live") return true;
   return !!m.scheduledAt && isToday(m.scheduledAt);
 }
 
@@ -50,12 +50,21 @@ const groups = [
     dotClass: "bg-blue-500",
     labelClass: "text-blue-600",
   },
+  {
+    key: "cancelled" as const,
+    label: "Afgelast",
+    group: "cancelled" as const,
+    dotClass: "bg-gray-500",
+    labelClass: "text-gray-700",
+  },
 ];
 
 function ScoreRow({ match, now }: { match: PublicMatch; now: number }) {
-  const isLive = match.status === "live" || match.status === "halftime";
+  const listGroup = browserListGroup(match, now);
+  const isLive = listGroup === "live";
+  const isCancelled = listGroup === "cancelled";
   const awaitingOfficial = isScheduledKickoffOverdue(match, now);
-  const showScore = match.status !== "scheduled" && !awaitingOfficial;
+  const showScore = isCancelled ? match.status === "finished" : match.status !== "scheduled" && !awaitingOfficial;
 
   const leftTeam = match.isHome ? match.teamName : match.opponent;
   const rightTeam = match.isHome ? match.opponent : match.teamName;
@@ -86,7 +95,7 @@ function ScoreRow({ match, now }: { match: PublicMatch; now: number }) {
         </p>
       )}
 
-      {browserListGroup(match, now) === "scheduled" && match.scheduledAt && (
+      {(listGroup === "scheduled" || isCancelled) && match.scheduledAt != null && (
         <p className="text-center text-sm text-gray-400 mt-0.5">
           {formatMatchDate(match.scheduledAt)}
         </p>
@@ -114,7 +123,7 @@ function StandenContent() {
 
   // Default: show only today's matches. ?alle=true shows everything.
   if (!showAll) {
-    matches = matches.filter(isTodayMatch);
+    matches = matches.filter((match) => isTodayMatch(match, now));
   }
 
   if (teamFilter) {

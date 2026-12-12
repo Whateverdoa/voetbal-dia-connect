@@ -154,7 +154,18 @@ describe('ShareButton', () => {
   });
 
   describe('Web Share API', () => {
-    it('calls navigator.share when available', async () => {
+    it.each([
+      {
+        isCancelled: false,
+        title: 'JO12-1 vs VV Oranje - DIA Wedstrijduitslagen Live',
+        text: 'Volg de wedstrijd JO12-1 vs VV Oranje live! Code: ABC123',
+      },
+      {
+        isCancelled: true,
+        title: 'JO12-1 vs VV Oranje - Afgelast',
+        text: 'De wedstrijd JO12-1 vs VV Oranje is afgelast. Code: ABC123',
+      },
+    ])('shares the same public link with cancelled=$isCancelled', async ({ isCancelled, title, text }) => {
       const shareMock = vi.fn().mockResolvedValue(undefined);
       const canShareMock = vi.fn().mockReturnValue(true);
       
@@ -169,7 +180,9 @@ describe('ShareButton', () => {
         configurable: true,
       });
 
-      render(<ShareButton {...defaultProps} />);
+      window.location.href = 'https://dialive.nl/';
+      render(<ShareButton {...defaultProps} isCancelled={isCancelled} />);
+      window.location.href = 'https://dialive.nl/live/ABC123';
       
       // Click and wait for async share to complete
       fireEvent.click(screen.getByRole('button'));
@@ -179,12 +192,7 @@ describe('ShareButton', () => {
         expect(shareMock).toHaveBeenCalled();
       });
 
-      expect(shareMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: 'JO12-1 vs VV Oranje - DIA Wedstrijduitslagen Live',
-          text: 'Volg de wedstrijd JO12-1 vs VV Oranje live! Code: ABC123',
-        })
-      );
+      expect(shareMock).toHaveBeenCalledWith({ title, text, url: 'https://dialive.nl/live/ABC123' });
     });
   });
 

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Share2, Check, Copy } from "lucide-react";
+import { Share2, Check } from "lucide-react";
 import clsx from "clsx";
 
 interface ShareButtonProps {
   code: string;
   teamName: string;
   opponent: string;
+  isCancelled?: boolean;
   className?: string;
 }
 
@@ -15,17 +16,20 @@ export function ShareButton({
   code,
   teamName,
   opponent,
+  isCancelled = false,
   className,
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
-  const shareData = {
-    title: `${teamName} vs ${opponent} - DIA Wedstrijduitslagen Live`,
-    text: `Volg de wedstrijd ${teamName} vs ${opponent} live! Code: ${code}`,
-    url: typeof window !== "undefined" ? window.location.href : "",
-  };
-
   const handleShare = useCallback(async () => {
+    const shareData = {
+      title: `${teamName} vs ${opponent} - ${isCancelled ? "Afgelast" : "DIA Wedstrijduitslagen Live"}`,
+      text: isCancelled
+        ? `De wedstrijd ${teamName} vs ${opponent} is afgelast. Code: ${code}`
+        : `Volg de wedstrijd ${teamName} vs ${opponent} live! Code: ${code}`,
+      url: window.location.href,
+    };
+
     // Try Web Share API first
     if (navigator.share && navigator.canShare?.(shareData)) {
       try {
@@ -53,7 +57,7 @@ export function ShareButton({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
-  }, [code, shareData]);
+  }, [code, isCancelled, opponent, teamName]);
 
   return (
     <button

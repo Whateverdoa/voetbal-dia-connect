@@ -60,6 +60,10 @@ export default function RefereeMatchPage() {
   const oppLogo = match.opponentLogoUrl ?? null;
   const homeLogoUrl = match.isHome ? diaLogo : oppLogo;
   const awayLogoUrl = match.isHome ? oppLogo : diaLogo;
+  const managedOfficialDuty = "managedOfficialDuty" in match && match.managedOfficialDuty === true;
+  const canControlClock = "canControlClock" in match && typeof match.canControlClock === "boolean"
+    ? match.canControlClock
+    : undefined;
 
   return (
     <main className="flex h-[100svh] max-h-[100svh] flex-col overflow-hidden bg-gray-100 overscroll-none md:h-[100dvh] md:max-h-[100dvh]">
@@ -79,6 +83,8 @@ export default function RefereeMatchPage() {
 
       <RefereeMatchConsole
         matchId={match.id as Id<"matches">}
+        managedOfficialDuty={managedOfficialDuty}
+        canControlClock={canControlClock}
         status={match.status as MatchStatus}
         currentQuarter={match.currentQuarter}
         quarterCount={match.quarterCount}

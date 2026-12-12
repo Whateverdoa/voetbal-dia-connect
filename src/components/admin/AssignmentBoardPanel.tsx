@@ -11,6 +11,7 @@ import { formatDateTimeInput } from "@/lib/dateUtils";
 import { formatMatchDate } from "@/types/publicMatch";
 import type { ActiveRefereeOption, AssignmentBoardMatch } from "./types";
 import { MatchVersusLogos } from "@/components/MatchVersusLogos";
+import { MatchReporterAssignment } from "@/components/match/MatchReporterAssignment";
 
 const qualificationStyles = {
   geschikt: "bg-dia-green-light text-dia-black",
@@ -279,6 +280,8 @@ export function AssignmentBoardPanel({
                 </div>
               </div>
             </section>
+
+            <MatchReporterAssignment matchId={match._id} />
 
             <section className="rounded-3xl border border-slate-200 bg-slate-50/80 p-4">
               <div className="flex items-center justify-between">

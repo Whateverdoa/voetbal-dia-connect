@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { matchDutyApi } from "@/lib/matchDutyApi";
 import { getAssignmentDateKey, getAssignmentDateLabel } from "@/lib/admin/assignmentBoard";
 import { AssignmentBoard } from "./AssignmentBoard";
 
@@ -197,6 +198,10 @@ describe("AssignmentBoard", () => {
   });
 
   it("switches clubs and weeks, searches, then opens the assignment panel", async () => {
+    const readQuery = mockUseQuery.getMockImplementation()!;
+    mockUseQuery.mockImplementation((...args) => args[0] === matchDutyApi.get
+      ? { canAssignReporter: true } as never
+      : readQuery(...args));
     render(<AssignmentBoard />);
 
     fireEvent.change(screen.getByLabelText("Club"), { target: { value: "club-other" } });
@@ -212,6 +217,10 @@ describe("AssignmentBoard", () => {
 
     expect(await screen.findByText("Wedstrijdpaneel")).toBeInTheDocument();
     expect(screen.getByText("Toewijzing")).toBeInTheDocument();
+    const reporterSummary = screen.getByText("Reporter beheren");
+    expect(reporterSummary).toBeVisible();
+    expect(reporterSummary.closest("form")).toBeNull();
+    expect(mockUseQuery).toHaveBeenCalledWith(matchDutyApi.get, { matchId: "match-3" });
   });
 
   it("offers a direct assignment shortcut on narrow screens when earlier matches are already assigned", () => {

@@ -10,6 +10,7 @@ import { formatMatchPeriod } from "@/lib/matchPeriodLabels";
 
 type RefereeClockPanelProps = {
   matchId: Id<"matches">;
+  canControlClock?: boolean;
   status: MatchStatus;
   currentQuarter: number;
   quarterCount: number;
@@ -37,6 +38,7 @@ type RefereeClockPanelProps = {
 
 export function RefereeClockPanel({
   matchId,
+  canControlClock = true,
   status,
   currentQuarter,
   quarterCount,
@@ -67,24 +69,24 @@ export function RefereeClockPanel({
 
   return (
     <div className="space-y-2.5">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">
+      {canControlClock ? <h2 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">
         Klokbediening
-      </h2>
+      </h2> : null}
 
-      {clockError && (
+      {canControlClock && clockError && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
           {clockError}
         </div>
       )}
 
-      {isLive && quarterReminderMessage && (
+      {canControlClock && isLive && quarterReminderMessage && (
         <QuarterEndReminderBanner
           message={quarterReminderMessage}
           onDismiss={onDismissQuarterReminder}
         />
       )}
 
-      {isScheduled && (
+      {canControlClock && isScheduled && (
         <button
           onClick={() => onClockAction(onStartMatch, onClockError)}
           disabled={isLoading}
@@ -94,7 +96,7 @@ export function RefereeClockPanel({
         </button>
       )}
 
-      {isLive &&
+      {canControlClock && isLive &&
         (endPeriodConfirm ? (
           <ConfirmPeriodEnd
             key={`${matchId}:${currentQuarter}:${quarterCount}`}
@@ -140,13 +142,13 @@ export function RefereeClockPanel({
               autoStart={breakClockAutoStart !== false}
             />
           )}
-          <button
+          {canControlClock ? <button
             onClick={() => onClockAction(onResumeHalftime, onClockError)}
             disabled={isLoading}
             className="w-full min-h-[52px] rounded-xl bg-dia-green py-3.5 text-base font-bold text-white shadow-lg transition-transform hover:bg-dia-green-dark disabled:opacity-50 active:scale-[0.98] sm:min-h-[64px] sm:py-5 sm:text-xl"
           >
             {isLoading ? "Bezig..." : `Start ${periodLabel}`}
-          </button>
+          </button> : null}
         </div>
       )}
 

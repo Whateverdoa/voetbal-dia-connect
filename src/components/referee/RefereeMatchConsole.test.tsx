@@ -93,6 +93,22 @@ describe("referee period-end protection", () => {
     expect(otherMutation).not.toHaveBeenCalled();
   });
 
+  it("keeps the official clock and score visible when clock control is handed over", () => {
+    const { rerender } = render(<RefereeMatchConsole {...props} homeScore={2} />);
+    fireEvent.click(screen.getByRole("button", { name: "Einde eerste helft" }));
+
+    rerender(<RefereeMatchConsole {...props} homeScore={2} canControlClock={false} />);
+    expect(screen.getByText("Wedstrijdklok")).toBeVisible();
+    expect(screen.getByText("2")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ja, beëindigen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Einde eerste helft" })).not.toBeInTheDocument();
+    expect(nextQuarter).not.toHaveBeenCalled();
+
+    rerender(<RefereeMatchConsole {...props} homeScore={2} canControlClock />);
+    expect(screen.getByRole("button", { name: "Einde eerste helft" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Ja, beëindigen" })).not.toBeInTheDocument();
+  });
+
   it("expires an unanswered confirmation and protects the next attempt too", () => {
     render(<RefereeMatchConsole {...props} />);
 

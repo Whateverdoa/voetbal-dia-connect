@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import type { MatchStatus } from "@/components/match/types";
 import { createCorrelationId } from "@/lib/correlationId";
+import { MatchDutyToolbar } from "@/components/match/MatchDutyToolbar";
 import { RefereeCardControls } from "./RefereeCardControls";
 import { RefereeClockPanel } from "./RefereeClockPanel";
 import { RefereeMatchHeader } from "./RefereeMatchHeader";
@@ -20,6 +21,8 @@ import {
 
 interface RefereeMatchConsoleProps {
   matchId: Id<"matches">;
+  managedOfficialDuty?: boolean;
+  canControlClock?: boolean;
   status: MatchStatus;
   currentQuarter: number;
   quarterCount: number;
@@ -52,6 +55,8 @@ interface RefereeMatchConsoleProps {
 
 export function RefereeMatchConsole({
   matchId,
+  managedOfficialDuty = false,
+  canControlClock = !managedOfficialDuty,
   status,
   currentQuarter,
   quarterCount,
@@ -91,7 +96,7 @@ export function RefereeMatchConsole({
       currentQuarter,
       quarterCount,
       regulationDurationMinutes,
-      quarterStartedAt,
+      quarterStartedAt: canControlClock ? quarterStartedAt : undefined,
       frozenClockMs,
       status,
     }),
@@ -102,6 +107,7 @@ export function RefereeMatchConsole({
       quarterStartedAt,
       frozenClockMs,
       status,
+      canControlClock,
     ]
   );
   const { message: quarterReminderMessage, dismiss: dismissQuarterReminder } =
@@ -126,7 +132,7 @@ export function RefereeMatchConsole({
 
   useEffect(() => {
     setEndPeriodConfirm(false);
-  }, [matchId, currentQuarter, quarterCount, status]);
+  }, [matchId, currentQuarter, quarterCount, status, canControlClock]);
 
   useEffect(() => {
     if (!endPeriodConfirm) return;
@@ -188,60 +194,62 @@ export function RefereeMatchConsole({
 
           <div className="flex min-h-0 flex-1 flex-col justify-between p-3 sm:p-4">
             <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
-              <RefereeClockPanel
-                matchId={matchId}
-                status={status}
-                currentQuarter={currentQuarter}
-                quarterCount={quarterCount}
-                pausedAt={pausedAt}
-                activeStoppageStartedAt={activeStoppageStartedAt}
-                stoppageAdvisoryMs={stoppageAdvisoryMs}
-                quarterReminderMessage={quarterReminderMessage}
-                onDismissQuarterReminder={dismissQuarterReminder}
-                useBreakClock={useBreakClock}
-                breakClockAutoStart={breakClockAutoStart}
-                scheduledBreakEndAt={scheduledBreakEndAt}
-                isLoading={isLoading}
-                clockError={clockError}
-                endPeriodConfirm={endPeriodConfirm}
-                onSetEndPeriodConfirm={setEndPeriodConfirm}
-                onStartMatch={() => startMatch({ matchId })}
-                onNextQuarter={() =>
-                  nextQuarter({
-                    matchId,
-                    correlationId: createCorrelationId("next-quarter"),
-                  })
-                }
-                onResumeHalftime={() => resumeHalftime({ matchId })}
-                onClockAction={(action, onError) =>
-                  void withLoading(action, onError)
-                }
-                onClockError={handleClockError}
-              />
+              {managedOfficialDuty ? (
+                <MatchDutyToolbar key={matchId} matchId={matchId} role="referee" />
+              ) : null}
+              {canControlClock || isHalftime || isFinished ? (
+                <RefereeClockPanel
+                  matchId={matchId}
+                  canControlClock={canControlClock}
+                  status={status}
+                  currentQuarter={currentQuarter}
+                  quarterCount={quarterCount}
+                  pausedAt={pausedAt}
+                  activeStoppageStartedAt={activeStoppageStartedAt}
+                  stoppageAdvisoryMs={stoppageAdvisoryMs}
+                  quarterReminderMessage={quarterReminderMessage}
+                  onDismissQuarterReminder={dismissQuarterReminder}
+                  useBreakClock={useBreakClock}
+                  breakClockAutoStart={breakClockAutoStart}
+                  scheduledBreakEndAt={scheduledBreakEndAt}
+                  isLoading={isLoading}
+                  clockError={clockError}
+                  endPeriodConfirm={endPeriodConfirm}
+                  onSetEndPeriodConfirm={setEndPeriodConfirm}
+                  onStartMatch={() => startMatch({ matchId })}
+                  onNextQuarter={() => nextQuarter({ matchId, correlationId: createCorrelationId("next-quarter") })}
+                  onResumeHalftime={() => resumeHalftime({ matchId })}
+                  onClockAction={(action, onError) => void withLoading(action, onError)}
+                  onClockError={handleClockError}
+                />
+              ) : null}
 
-              <div className="h-px bg-gray-200" />
-
-              <RefereeScoreFlow
-                matchId={matchId}
-                homeName={homeName}
-                awayName={awayName}
-                homeScore={homeScore}
-                awayScore={awayScore}
-                isLoading={isLoading}
-                scoreError={scoreError}
-                canRecord={isLive || isHalftime}
-                withLoading={withLoading}
-                onScoreError={handleScoreError}
-                cardControls={
-                  <RefereeCardControls
+              {canControlClock ? (
+                <>
+                  <div className="h-px bg-gray-200" />
+                  <RefereeScoreFlow
                     matchId={matchId}
-                    teamName={diaTeamSide === "home" ? homeName : awayName}
-                    opponentName={diaTeamSide === "home" ? awayName : homeName}
-                    players={diaPlayers}
-                    canRecordCards={isLive || isHalftime}
+                    homeName={homeName}
+                    awayName={awayName}
+                    homeScore={homeScore}
+                    awayScore={awayScore}
+                    isLoading={isLoading}
+                    scoreError={scoreError}
+                    canRecord={isLive || isHalftime}
+                    withLoading={withLoading}
+                    onScoreError={handleScoreError}
+                    cardControls={
+                      <RefereeCardControls
+                        matchId={matchId}
+                        teamName={diaTeamSide === "home" ? homeName : awayName}
+                        opponentName={diaTeamSide === "home" ? awayName : homeName}
+                        players={diaPlayers}
+                        canRecordCards={isLive || isHalftime}
+                      />
+                    }
                   />
-                }
-              />
+                </>
+              ) : null}
 
               <EventTimeline
                 events={events}

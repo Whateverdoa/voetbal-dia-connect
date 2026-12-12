@@ -9,12 +9,14 @@ interface MatchLeadBadgeProps {
   matchId: Id<"matches">;
   hasLead: boolean;
   leadCoachName: string | null;
+  managedOfficialDuty?: boolean;
 }
 
 export function MatchLeadBadge({
   matchId,
   hasLead,
   leadCoachName,
+  managedOfficialDuty = false,
 }: MatchLeadBadgeProps) {
   const claimLead = useMutation(api.matchActions.claimMatchLead);
   const releaseLead = useMutation(api.matchActions.releaseMatchLead);
@@ -81,8 +83,9 @@ export function MatchLeadBadge({
       {isOpen && (
         <div className="px-4 pb-4 space-y-3 border-t border-gray-100 pt-3">
           <p className="text-sm text-gray-500">
-            De wedstrijdleider mag wissels uitvoeren en de klok bedienen
-            (indien geen scheidsrechter aangewezen).
+            {managedOfficialDuty
+              ? "De wedstrijdleider voert wissels uit. Neem je de leiding, dan neem je ook de wedstrijdbediening over als die vrij is of bij de Reporter ligt."
+              : "De wedstrijdleider mag wissels uitvoeren en de klok bedienen (indien geen scheidsrechter aangewezen)."}
           </p>
 
           {error && <p className="text-sm text-red-600 font-medium">{error}</p>}

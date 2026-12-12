@@ -32,6 +32,8 @@ import { FormationSelector } from "@/components/match/FormationSelector";
 import { resolveMatchFormation } from "@/lib/formations/resolveMatchFormation";
 import { useSeasonMinutesMap } from "@/hooks/useSeasonMinutesMap";
 import { OfficialDutyNotice } from "@/components/coach/OfficialDutyNotice";
+import { MatchDutyToolbar } from "@/components/match/MatchDutyToolbar";
+import { MatchReporterAssignment } from "@/components/match/MatchReporterAssignment";
 import { useShowCardMinutes } from "@/hooks/useShowCardMinutes";
 import { TeamSeasonMinutesPanel } from "@/components/coach/TeamSeasonMinutesPanel";
 import { CardMinutesToggle } from "@/components/coach/CardMinutesToggle";
@@ -98,7 +100,12 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
   // After the match ends, lineup moves and live subs stay closed.
   const canEditLineup = isPregame || (isLive && isLead);
   const canDoSubstitutions = isLive && isLead;
-  const canControlClock = match.canControlClock ?? true;
+  const canControlClock = match.canControlClock ?? !match.managedOfficialDuty;
+
+  if (!canControlClock && (showGoalModal || showCardModal)) {
+    setShowGoalModal(false);
+    setShowCardModal(false);
+  }
 
   const diaLogo = resolveLogoUrl(match.teamLogoUrl, match.clubLogoUrl);
   const oppLogo = match.opponentLogoUrl ?? null;
@@ -172,7 +179,9 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
           isPc && activeTab === "wisselplan" ? "max-w-7xl" : "max-w-2xl"
         } mx-auto p-4 space-y-4`}
       >
-        {match.refereeId ? (
+        {match.managedOfficialDuty ? (
+          <MatchDutyToolbar key={match._id} matchId={match._id} role="coach" />
+        ) : match.refereeId ? (
           <OfficialDutyNotice refereeName={match.refereeName} />
         ) : null}
         <HalftimePlanPanel match={match} canEdit={isLead} onEdit={() => setActiveTab("wisselplan")} />
@@ -221,6 +230,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
           currentRefereeId={match.refereeId}
           currentRefereeName={match.refereeName}
         />
+        <MatchReporterAssignment matchId={match._id} />
 
         {isPregame && <MatchSettingsEdit match={match} />}
 
@@ -228,6 +238,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
           matchId={match._id}
           hasLead={match.hasLead ?? false}
           leadCoachName={match.leadCoachName ?? null}
+          managedOfficialDuty={match.managedOfficialDuty}
         />
 
         <div id="wedstrijd-onderdelen" className="scroll-mt-20 bg-white rounded-xl shadow-md p-1 flex gap-1">
@@ -365,7 +376,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
         ) : null}
       </div>
 
-      {showGoalModal && (
+      {canControlClock && showGoalModal && (
         <GoalModal
           matchId={match._id}
           playersOnField={playersOnField}
@@ -383,7 +394,7 @@ export function MatchControlPanel({ match }: MatchControlPanelProps) {
         />
       )}
 
-      {showCardModal ? (
+      {canControlClock && showCardModal ? (
         <CardModal
           matchId={match._id}
           players={match.players}

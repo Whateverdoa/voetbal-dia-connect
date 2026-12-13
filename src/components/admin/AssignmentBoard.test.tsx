@@ -331,9 +331,11 @@ describe("AssignmentBoard", () => {
     } });
     expect(dialog.getByRole("button", { name: /Ref A.*geschikt.*Beschikbaar/ })).toBeVisible();
     expect(dialog.getByRole("button", { name: /Ref B.*geschikt.*Niet doorgegeven/ })).toBeVisible();
-    const firstMatchRequest = mockUseQueries.mock.calls.at(-1)?.[0];
+    const lastMatchAvailability = () => mockUseQueries.mock.calls.findLast(([requests]) =>
+      requests.availability?.query === refereeAvailabilityApi.adminMatch)?.[0];
+    const firstMatchRequest = lastMatchAvailability();
     fireEvent.change(dialog.getByLabelText("Tegenstander"), { target: { value: "SCO proef" } });
-    expect(mockUseQueries.mock.calls.at(-1)?.[0]).toBe(firstMatchRequest);
+    expect(lastMatchAvailability()).toBe(firstMatchRequest);
 
     fireEvent.change(dialog.getByLabelText("Datum/tijd"), { target: { value: "2026-03-16T10:00" } });
     expect(dialog.queryByText("Niet doorgegeven")).not.toBeInTheDocument();

@@ -137,6 +137,7 @@ function RefereePageReady({ roles }: { roles: string[] }) {
       refereeName={data.referee.name}
       assignedMatches={filteredMatches}
       viewingAsAdmin={data.viewingAsAdmin === true}
+      ownRefereeView={hasOwnRole && viewMode === "own"}
       toolbar={toolbar}
       availability={hasOwnRole && viewMode === "own" && !data.viewingAsAdmin ? <RefereeAvailabilityPanel /> : undefined}
       onLogout={() => {

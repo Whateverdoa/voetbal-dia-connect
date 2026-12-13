@@ -15,6 +15,7 @@ import { formatMatchDate } from "@/types/publicMatch";
 import type { ActiveRefereeOption, AssignmentBoardMatch } from "./types";
 import { MatchVersusLogos } from "@/components/MatchVersusLogos";
 import { MatchReporterAssignment } from "@/components/match/MatchReporterAssignment";
+import { AssignmentReviewMode } from "./AssignmentReviewMode";
 
 const qualificationStyles = {
   geschikt: "bg-dia-green-light text-dia-black",
@@ -312,6 +313,9 @@ export function AssignmentBoardPanel({
               </div>
             </section>
 
+            {match.cancelledAt == null && (match.status === "scheduled" || match.status === "lineup") && (
+              <AssignmentReviewMode matchId={match._id} />
+            )}
             <MatchReporterAssignment matchId={match._id} />
 
             <section className="rounded-3xl border border-slate-200 bg-slate-50/80 p-4">

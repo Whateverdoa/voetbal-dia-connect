@@ -1,12 +1,18 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
-import { useState, type ReactNode } from "react";
+import { useMutation, useQueries, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { ConvexError } from "convex/values";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { refereeReviewApi } from "@/lib/referee/reviewApi";
 import { RefereeOpenMatchCard } from "./RefereeOpenMatchCard";
 
 type Tab = "beschikbaar" | "mijn" | "meldingen";
+type ReviewResult = FunctionReturnType<typeof refereeReviewApi.getOwn>;
+type ReviewStatus = NonNullable<ReviewResult>[number]["status"];
+const reviewBatchSize = 100;
 
 interface AssignedMatch {
   id: string;
@@ -35,6 +41,7 @@ export function RefereeDashboard({
   refereeName,
   assignedMatches,
   viewingAsAdmin = false,
+  ownRefereeView = false,
   toolbar,
   availability,
   onLogout,
@@ -42,6 +49,7 @@ export function RefereeDashboard({
   refereeName: string;
   assignedMatches: AssignedMatch[];
   viewingAsAdmin?: boolean;
+  ownRefereeView?: boolean;
   toolbar?: ReactNode;
   availability?: ReactNode;
   onLogout: () => void;
@@ -49,31 +57,65 @@ export function RefereeDashboard({
   const [tab, setTab] = useState<Tab>(viewingAsAdmin ? "mijn" : "beschikbaar");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const inFlight = useRef(false);
 
   const eligible = useQuery(api.refereePool.listEligibleOpenMatches, {});
   const notifications = useQuery(api.refereeNotifications.listMyNotifications, {});
   const claimMatch = useMutation(api.refereePool.claimMatch);
+  const submitReview = useMutation(refereeReviewApi.submit);
   const releaseMatch = useMutation(api.refereePool.releaseMatch);
   const markRead = useMutation(api.refereeNotifications.markNotificationRead);
   const markAllRead = useMutation(api.refereeNotifications.markAllNotificationsRead);
 
   const unread = notifications?.unreadCount ?? 0;
-  const openCount = eligible?.matches?.length ?? 0;
+  const canActAsReferee = ownRefereeView && !viewingAsAdmin;
+  const candidates = canActAsReferee && eligible?.isWindowOpen ? eligible.matches : undefined;
+  const openCount = candidates?.length ?? 0;
+  const reviewQueries = useMemo(() => {
+    const ids = [...new Set(candidates?.map(({ id }) => id))].sort();
+    const entries = [];
+    for (let index = 0; index < ids.length; index += reviewBatchSize) {
+      entries.push([`review-${index}`, {
+        query: refereeReviewApi.getOwn, args: { matchIds: ids.slice(index, index + reviewBatchSize) },
+      }] as const);
+    }
+    return Object.fromEntries(entries);
+  }, [candidates]);
+  const reviewResults = useQueries(reviewQueries);
+  const reviewStates = new Map<Id<"matches">, ReviewStatus | "direct" | "loading" | "unavailable">();
+  for (const [key, request] of Object.entries(reviewQueries)) {
+    const result: ReviewResult | Error | undefined = reviewResults[key];
+    const statuses = new Map(Array.isArray(result) ? result.map(({ matchId, status }) => [matchId, status]) : []);
+    for (const id of request.args.matchIds) {
+      reviewStates.set(id, Array.isArray(result) ? statuses.get(id) ?? "direct" : result === undefined ? "loading" : "unavailable");
+    }
+  }
 
-  async function handleClaim(matchId: Id<"matches">) {
+  async function handleApplication(matchId: Id<"matches">) {
+    const state = reviewStates.get(matchId);
+    if (!canActAsReferee || inFlight.current || (state !== "direct" && state !== "open")) return;
+    inFlight.current = true;
     setBusyId(matchId);
     setError("");
     try {
-      await claimMatch({ matchId });
-      setTab("mijn");
+      if (state === "open") {
+        await submitReview({ matchId });
+      } else {
+        await claimMatch({ matchId });
+        setTab("mijn");
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Claimen mislukt");
+      setError(e instanceof ConvexError && typeof e.data === "string" ? e.data :
+        e instanceof Error ? e.message : state === "open" ? "Aanmelden mislukt" : "Claimen mislukt");
     } finally {
+      inFlight.current = false;
       setBusyId(null);
     }
   }
 
   async function handleRelease(matchId: Id<"matches">) {
+    if (!canActAsReferee || inFlight.current) return;
+    inFlight.current = true;
     setBusyId(matchId);
     setError("");
     try {
@@ -81,6 +123,7 @@ export function RefereeDashboard({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Loslaten mislukt");
     } finally {
+      inFlight.current = false;
       setBusyId(null);
     }
   }
@@ -151,14 +194,17 @@ export function RefereeDashboard({
 
       {error && (
         <div className="max-w-lg mx-auto px-4 pt-3">
-          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {error}
           </p>
         </div>
       )}
 
       <div className="max-w-lg mx-auto p-4 space-y-4">
-        {tab === "beschikbaar" && (
+        {tab === "beschikbaar" && !canActAsReferee && (
+          <p className="rounded-xl bg-white p-4 text-sm text-slate-600">Open je eigen scheidsrechterweergave om wedstrijden te claimen of je aan te melden.</p>
+        )}
+        {tab === "beschikbaar" && canActAsReferee && (
           <>
             {eligible === undefined && (
               <p className="text-sm text-gray-500 text-center">Laden…</p>
@@ -179,12 +225,14 @@ export function RefereeDashboard({
                 </p>
               </div>
             )}
-            {eligible?.matches.map((match) => (
+            {candidates?.map((match) => (
               <RefereeOpenMatchCard
                 key={match.id}
                 match={match}
+                state={reviewStates.get(match.id) ?? "unavailable"}
                 busy={busyId === match.id}
-                onClaim={() => void handleClaim(match.id)}
+                disabled={busyId !== null}
+                onAction={() => void handleApplication(match.id)}
               />
             ))}
           </>
@@ -224,7 +272,7 @@ export function RefereeDashboard({
                   {match.status === "scheduled" && !viewingAsAdmin && (
                     <button
                       type="button"
-                      disabled={busyId === match.id}
+                      disabled={busyId !== null}
                       onClick={() =>
                         void handleRelease(match.id as Id<"matches">)
                       }

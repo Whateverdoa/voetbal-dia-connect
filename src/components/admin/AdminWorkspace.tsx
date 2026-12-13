@@ -7,12 +7,13 @@ import { CalendarRange, Ellipsis, Lock, Settings2, Shield, UserCog, Users } from
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { AssignmentBoard } from "./AssignmentBoard";
+import { AssignmentReviewQueue } from "./AssignmentReviewQueue";
 import { CoachesTab } from "./CoachesTab";
 import { PlayersTab } from "./PlayersTab";
 import { RefereesTab } from "./RefereesTab";
 import { TeamsTab } from "./TeamsTab";
 
-type AdminView = "toewijzing" | "beheer";
+type AdminView = "toewijzing" | "te-beoordelen" | "beheer";
 type ManagementTab = "teams" | "spelers" | "coaches" | "scheidsrechters" | "setup";
 
 /** Horizontal shell: wider than `max-w-7xl` for desktop spreadsheet-style admin. */
@@ -84,11 +85,16 @@ export function AdminWorkspace({ onLogout }: { onLogout: () => void }) {
         <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 py-1.5 ${ADMIN_PAGE_SHELL}`}>
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="text-sm font-semibold text-slate-900">Admin</h1>
-            <nav className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5" aria-label="Adminwerkplek">
+            <nav className="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-0.5" aria-label="Adminwerkplek">
               <WorkspaceToggle
                 active={activeView === "toewijzing"}
                 label="Toewijzing"
                 onClick={() => setActiveView("toewijzing")}
+              />
+              <WorkspaceToggle
+                active={activeView === "te-beoordelen"}
+                label="Te beoordelen"
+                onClick={() => setActiveView("te-beoordelen")}
               />
               <WorkspaceToggle
                 active={activeView === "beheer"}
@@ -133,6 +139,8 @@ export function AdminWorkspace({ onLogout }: { onLogout: () => void }) {
         <div className="min-w-0">
           {activeView === "toewijzing" ? (
             <AssignmentBoard />
+          ) : activeView === "te-beoordelen" ? (
+            <AssignmentReviewQueue />
           ) : (
             <section className="space-y-5 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm md:p-6">
               <div>

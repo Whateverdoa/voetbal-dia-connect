@@ -4,6 +4,15 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { TeamLogo } from "@/components/TeamLogo";
 import { resolveLogoUrl } from "@/lib/logos";
 
+type RefereeOpenMatchState = "direct" | "open" | "pending" | "declined" | "waiting" | "loading" | "unavailable";
+const statusDetails = {
+  pending: { title: "Te beoordelen", detail: "Je aanmelding is ontvangen en wacht op beoordeling." },
+  declined: { title: "Aanmelding afgewezen", detail: "Je kunt je voor dit aftraptijdstip niet opnieuw aanmelden." },
+  waiting: { title: "Aanmelden gesloten", detail: "Je kunt je op dit moment niet aanmelden." },
+  loading: { title: "Status laden", detail: "Beschikbaarheid voor aanmelden of claimen wordt gecontroleerd." },
+  unavailable: { title: "Status niet beschikbaar", detail: "Ververs de pagina om opnieuw te controleren." },
+} as const;
+
 function formatDate(timestamp?: number): string {
   if (!timestamp) return "";
   return new Date(timestamp).toLocaleString("nl-NL", {
@@ -18,8 +27,10 @@ function formatDate(timestamp?: number): string {
 
 export function RefereeOpenMatchCard({
   match,
-  onClaim,
+  state,
+  onAction,
   busy,
+  disabled,
 }: {
   match: {
     id: Id<"matches">;
@@ -31,18 +42,22 @@ export function RefereeOpenMatchCard({
     clubLogoUrl?: string;
     opponentLogoUrl?: string;
   };
-  onClaim: () => void;
+  state: RefereeOpenMatchState;
+  onAction: () => void;
   busy: boolean;
+  disabled: boolean;
 }) {
   const homeName = match.isHome ? match.teamName : match.opponent;
   const awayName = match.isHome ? match.opponent : match.teamName;
   const dia = resolveLogoUrl(match.teamLogoUrl, match.clubLogoUrl);
   const opp = match.opponentLogoUrl ?? null;
+  const action = state === "direct" || state === "open";
+  const title = state === "direct" ? "Beschikbaar" : state === "open" ? "Aanmelding ter beoordeling" : statusDetails[state].title;
 
   return (
     <div className="rounded-xl bg-white shadow-md overflow-hidden">
       <div className="px-4 py-2 bg-dia-green-light text-xs font-semibold text-dia-black">
-        Beschikbaar · {formatDate(match.scheduledAt)}
+        {title} · {formatDate(match.scheduledAt)}
       </div>
       <div className="px-4 py-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -55,14 +70,18 @@ export function RefereeOpenMatchCard({
           <TeamLogo logoUrl={match.isHome ? opp : dia} teamName={awayName} size="sm" />
         </div>
       </div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onClaim}
-        className="w-full min-h-[48px] bg-dia-green text-white text-sm font-semibold disabled:opacity-60"
-      >
-        Claim deze wedstrijd
-      </button>
+      {action ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onAction}
+          className="w-full min-h-[48px] bg-dia-green text-white text-sm font-semibold disabled:opacity-60"
+        >
+          {state === "direct" ? (busy ? "Claimen…" : "Claim deze wedstrijd") : (busy ? "Aanmelden…" : "Aanmelden")}
+        </button>
+      ) : (
+        <p className="border-t border-slate-100 px-4 py-3 text-sm text-slate-600">{statusDetails[state].detail}</p>
+      )}
     </div>
   );
 }

@@ -183,9 +183,9 @@ export function AssignmentBoardPanel({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 m-0 h-dvh w-full max-h-none max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm"
+      className="fixed inset-0 z-50 m-0 h-dvh w-full max-h-none max-w-none items-center justify-center overflow-hidden bg-transparent p-3 backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm sm:p-6 [&[open]]:flex"
     >
-      <div className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[28px] border border-slate-200 bg-white shadow-2xl md:inset-y-4 md:right-4 md:left-auto md:w-[460px] md:max-h-none md:rounded-[28px]">
+      <div className="flex min-h-0 w-full max-h-full max-w-[48rem] flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="min-w-0 flex-1 pr-2">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-dia-black">Wedstrijdpaneel</p>

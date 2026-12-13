@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useMutation, useQueries, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { matchDutyApi } from "@/lib/matchDutyApi";
 import { getAssignmentDateKey, getAssignmentDateLabel } from "@/lib/admin/assignmentBoard";
 import { availabilityDateKey } from "@/lib/referee/availabilityDates";
 import { refereeAvailabilityApi } from "@/lib/referee/availabilityApi";
@@ -202,7 +203,7 @@ describe("AssignmentBoard", () => {
 
   it("switches clubs and weeks, searches, then opens the assignment panel", async () => {
     const readQuery = mockUseQuery.getMockImplementation()!;
-    mockUseQuery.mockImplementation((...args) => args[0] === api.matchDuty.get
+    mockUseQuery.mockImplementation((...args) => args[0] === matchDutyApi.get
       ? { canAssignReporter: true } as never
       : readQuery(...args));
     render(<AssignmentBoard />);
@@ -223,7 +224,7 @@ describe("AssignmentBoard", () => {
     const reporterSummary = screen.getByText("Reporter beheren");
     expect(reporterSummary).toBeVisible();
     expect(reporterSummary.closest("form")).toBeNull();
-    expect(mockUseQuery).toHaveBeenCalledWith(api.matchDuty.get, { matchId: "match-3" });
+    expect(mockUseQuery).toHaveBeenCalledWith(matchDutyApi.get, { matchId: "match-3" });
   });
 
   it("offers a direct assignment shortcut on narrow screens when earlier matches are already assigned", () => {

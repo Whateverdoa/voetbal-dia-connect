@@ -1,7 +1,7 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
-import { useQueries, useQuery } from "convex/react";
+import { useDeferredValue, useMemo, useState } from "react";
+import { useQueries, useQuery, type RequestForQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { api } from "@/convex/_generated/api";
@@ -69,13 +69,15 @@ export function AssignmentBoard() {
   const referenceTime = weekOffset === 0 ? now : getPlayWeekStartMs(now) + (weekOffset * 7 + 1) * dayMs;
   const { weekStart, weekEnd } = getAssignmentWeekBounds(referenceTime);
   const singleWeek = dateWindowFilter === "huidige-speelweek";
-  const availabilityDates = singleWeek
+  const availabilityDates = useMemo(() => singleWeek
     ? Array.from({ length: 7 }, (_, index) => availabilityDateKey(weekStart + (index + 0.5) * dayMs))
     : [...new Set((boardData ?? []).flatMap(({ dateKey, scheduledAt }) =>
-      dateKey === dayFilter && scheduledAt !== undefined ? [availabilityDateKey(scheduledAt)] : []))].slice(0, 7);
-  const { availability } = useQueries(boardData && availabilityDates.length > 0
+      dateKey === dayFilter && scheduledAt !== undefined ? [availabilityDateKey(scheduledAt)] : []))].slice(0, 7),
+  [boardData, dayFilter, singleWeek, weekStart]);
+  const availabilityQueries = useMemo((): RequestForQueries => boardData && availabilityDates.length > 0
     ? { availability: { query: refereeAvailabilityApi.adminDays, args: { dates: availabilityDates } } }
-    : {});
+    : {}, [availabilityDates, boardData]);
+  const { availability } = useQueries(availabilityQueries);
   const availabilityResult: FunctionReturnType<typeof refereeAvailabilityApi.adminDays> | Error | undefined = availability;
 
   if (boardData === undefined) {

@@ -320,6 +320,9 @@ describe("AssignmentBoard", () => {
       query: refereeAvailabilityApi.adminDays,
       args: { dates: ["2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-14", "2026-03-15"] },
     } });
+    const firstWeekRequest = mockUseQueries.mock.calls.at(-1)?.[0];
+    fireEvent.change(screen.getByRole("searchbox", { name: "Zoek wedstrijd" }), { target: { value: "SCO" } });
+    expect(mockUseQueries.mock.calls.at(-1)?.[0]).toBe(firstWeekRequest);
 
     fireEvent.click(screen.getByRole("button", { name: "Toewijzen JO11-1 vs SCO" }));
     const dialog = within(screen.getByRole("dialog"));
@@ -328,6 +331,9 @@ describe("AssignmentBoard", () => {
     } });
     expect(dialog.getByRole("button", { name: /Ref A.*geschikt.*Beschikbaar/ })).toBeVisible();
     expect(dialog.getByRole("button", { name: /Ref B.*geschikt.*Niet doorgegeven/ })).toBeVisible();
+    const firstMatchRequest = mockUseQueries.mock.calls.at(-1)?.[0];
+    fireEvent.change(dialog.getByLabelText("Tegenstander"), { target: { value: "SCO proef" } });
+    expect(mockUseQueries.mock.calls.at(-1)?.[0]).toBe(firstMatchRequest);
 
     fireEvent.change(dialog.getByLabelText("Datum/tijd"), { target: { value: "2026-03-16T10:00" } });
     expect(dialog.queryByText("Niet doorgegeven")).not.toBeInTheDocument();

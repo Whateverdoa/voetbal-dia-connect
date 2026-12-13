@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { useMutation, useQueries, useQuery } from "convex/react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import clsx from "clsx";
 import { AlertTriangle, Check, Flag, Plus, Save, Trash2, X } from "lucide-react";
@@ -62,9 +62,11 @@ export function AssignmentBoardPanel({
   const draftTime = Date.parse(scheduledAt);
   const draftDay = Number.isFinite(draftTime) ? availabilityDateKey(draftTime) : null;
   const dayChanged = draftDay !== savedDay;
-  const { availability } = useQueries(savedDay && !dayChanged
-    ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: match._id } } }
-    : {});
+  const availabilityMatchId = savedDay && !dayChanged ? match._id : null;
+  const availabilityQueries = useMemo((): RequestForQueries => availabilityMatchId
+    ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: availabilityMatchId } } }
+    : {}, [availabilityMatchId]);
+  const { availability } = useQueries(availabilityQueries);
   const availabilityResult: FunctionReturnType<typeof refereeAvailabilityApi.adminMatch> | Error | undefined = availability;
   const refereeAvailability = availabilityResult && !(availabilityResult instanceof Error) && availabilityResult.date === savedDay && !dayChanged
     ? new Map(availabilityResult.entries.map(({ refereeId, status }) => [refereeId, status]))

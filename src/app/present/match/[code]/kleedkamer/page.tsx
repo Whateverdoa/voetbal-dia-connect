@@ -4,39 +4,39 @@ import { useQuery } from "convex/react";
 import { useParams, useSearchParams } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { PresentationShell } from "@/components/presentation/PresentationShell";
-import { StaffAccessFallback } from "@/components/presentation/StaffAccessFallback";
+import {
+  PresentationAccessDenied,
+  StaffPresentationGate,
+} from "@/components/presentation/StaffPresentationGate";
 import {
   PresentStudio,
   parseStudioTab,
 } from "@/components/presentation/PresentStudio";
-import { useStaffPresentationAccess } from "@/hooks/useStaffPresentationAccess";
 import { SHOW_SPELERSKAARTEN } from "@/lib/presentation/surfaces";
 
 export default function PresentMatchKleedkamerPage() {
+  return (
+    <StaffPresentationGate>
+      <MatchKleedkamer />
+    </StaffPresentationGate>
+  );
+}
+
+function MatchKleedkamer() {
   const params = useParams();
   const search = useSearchParams();
-  const code = String(params.code ?? "").toUpperCase();
+  const code = String(params.code ?? "").trim().toUpperCase();
   const kiosk = search.get("kiosk") === "1";
   const initialTab = parseStudioTab(search.get("tab"), "kleedkamer");
-  const { rolesReady, allowed } = useStaffPresentationAccess();
 
   const match = useQuery(
     api.presentationQueries.getMatchPresentation,
-    !rolesReady || !allowed ? "skip" : { publicCode: code }
+    { publicCode: code }
   );
   const deck = useQuery(
     api.presentationQueries.getTeamDeckPublic,
     SHOW_SPELERSKAARTEN && match ? { teamSlug: match.teamSlug } : "skip"
   );
-
-  const accessScreen = (
-    <StaffAccessFallback
-      rolesReady={rolesReady}
-      allowed={allowed}
-      deniedBody="Opstelling is alleen voor coaches en admins."
-    />
-  );
-  if (!rolesReady || !allowed) return accessScreen;
 
   if (match === undefined) {
     return (
@@ -48,9 +48,7 @@ export default function PresentMatchKleedkamerPage() {
 
   if (match === null) {
     return (
-      <PresentationShell title="Niet gevonden">
-        <p className="text-slate-400">Geen wedstrijd met code {code}</p>
-      </PresentationShell>
+      <PresentationAccessDenied body="Deze wedstrijd is niet beschikbaar voor jouw account." />
     );
   }
 

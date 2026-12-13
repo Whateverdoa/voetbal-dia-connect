@@ -5,47 +5,48 @@ import { useParams, useSearchParams } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { PresentationShell } from "@/components/presentation/PresentationShell";
 import { PresentTacticsBoard } from "@/components/presentation/PresentTacticsBoard";
-import { StaffAccessFallback } from "@/components/presentation/StaffAccessFallback";
+import {
+  PresentationAccessDenied,
+  StaffPresentationGate,
+} from "@/components/presentation/StaffPresentationGate";
 import {
   PresentStudio,
   parseStudioTab,
 } from "@/components/presentation/PresentStudio";
-import { useStaffPresentationAccess } from "@/hooks/useStaffPresentationAccess";
 import { SHOW_SPELERSKAARTEN } from "@/lib/presentation/surfaces";
 
 export default function PresentTeamPage() {
+  return (
+    <StaffPresentationGate>
+      <TeamPresentation />
+    </StaffPresentationGate>
+  );
+}
+
+function TeamPresentation() {
   const params = useParams();
   const search = useSearchParams();
   const slug = String(params.slug ?? "");
   const kiosk = search.get("kiosk") === "1";
   const pinnedCode = search.get("code")?.trim().toUpperCase() ?? "";
   const initialTab = parseStudioTab(search.get("tab"), "kleedkamer");
-  const { rolesReady, allowed } = useStaffPresentationAccess();
 
   const team = useQuery(
     api.presentationQueries.getTeamPresentation,
-    !rolesReady || !allowed ? "skip" : { teamSlug: slug }
+    { teamSlug: slug }
   );
-  const matchCode = pinnedCode || team?.liveMatch?.publicCode || "";
-  const match = useQuery(
+  const matchCode = team ? pinnedCode || team.liveMatch?.publicCode || "" : "";
+  const result = useQuery(
     api.presentationQueries.getMatchPresentation,
-    matchCode && allowed ? { publicCode: matchCode } : "skip"
+    matchCode ? { publicCode: matchCode } : "skip"
   );
+  const match = result && result.teamId === team?.teamId ? result : null;
   const deck = useQuery(
     api.presentationQueries.getTeamDeckPublic,
     SHOW_SPELERSKAARTEN && match ? { teamSlug: match.teamSlug } : "skip"
   );
 
-  const accessScreen = (
-    <StaffAccessFallback
-      rolesReady={rolesReady}
-      allowed={allowed}
-      deniedBody="Opstelling is alleen voor coaches en admins."
-    />
-  );
-  if (!rolesReady || !allowed) return accessScreen;
-
-  if (team === undefined) {
+  if (team === undefined || (matchCode && result === undefined)) {
     return (
       <PresentationShell title="Laden…">
         <p className="text-slate-400">Presentatie laden…</p>
@@ -55,9 +56,13 @@ export default function PresentTeamPage() {
 
   if (team === null) {
     return (
-      <PresentationShell title="Team niet gevonden">
-        <p className="text-slate-400">Onbekend team: {slug}</p>
-      </PresentationShell>
+      <PresentationAccessDenied body="Dit team is niet beschikbaar voor jouw account." />
+    );
+  }
+
+  if (pinnedCode && !match) {
+    return (
+      <PresentationAccessDenied body="Deze wedstrijd is niet beschikbaar voor dit team en account." />
     );
   }
 

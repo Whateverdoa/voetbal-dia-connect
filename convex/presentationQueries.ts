@@ -1,5 +1,9 @@
-import { query } from "./_generated/server";
+import { query, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
+import { normalizeEmail } from "../src/lib/auth/adminAccess";
+import { hasAdminRole } from "./lib/adminOverride";
+import { getCurrentUserAccess } from "./lib/userAccess";
 import { redactPlayerForPublic } from "./lib/privacyFilter";
 import type { ConsentRow } from "./lib/privacyFilter";
 import {
@@ -11,6 +15,26 @@ import {
   customFormationValidator,
   loadCustomFormationForMatch,
 } from "./lib/presentationFormation";
+
+async function getStaffTeamCheck(
+  ctx: QueryCtx,
+): Promise<((teamId: Id<"teams">) => boolean) | null> {
+  const identity = await ctx.auth.getUserIdentity();
+  if (identity?.emailVerified !== true && identity?.email_verified !== true) {
+    return null;
+  }
+  const email = normalizeEmail(identity.email);
+  if (!email) return null;
+
+  const access = await getCurrentUserAccess(ctx);
+  if (!access?.active || access.email !== email) return null;
+  if (hasAdminRole(access)) return () => true;
+  if (!access.roles.includes("coach") || !access.coachId) return null;
+
+  const coach = await ctx.db.get(access.coachId);
+  if (!coach || normalizeEmail(coach.email) !== email) return null;
+  return (teamId) => coach.teamIds.includes(teamId);
+}
 
 export const getTeamPresentation = query({
   args: { teamSlug: v.string() },
@@ -39,11 +63,14 @@ export const getTeamPresentation = query({
     })
   ),
   handler: async (ctx, args) => {
+    const canAccessTeam = await getStaffTeamCheck(ctx);
+    if (!canAccessTeam) return null;
+
     const team = await ctx.db
       .query("teams")
       .withIndex("by_slug_only", (q) => q.eq("slug", args.teamSlug))
       .first();
-    if (!team) return null;
+    if (!team || !canAccessTeam(team._id)) return null;
 
     const matches = await ctx.db
       .query("matches")
@@ -143,12 +170,15 @@ export const getMatchPresentation = query({
     })
   ),
   handler: async (ctx, args) => {
+    const canAccessTeam = await getStaffTeamCheck(ctx);
+    if (!canAccessTeam) return null;
+
     const code = args.publicCode.trim().toUpperCase();
     const match = await ctx.db
       .query("matches")
       .withIndex("by_code", (q) => q.eq("publicCode", code))
       .unique();
-    if (!match) return null;
+    if (!match || !canAccessTeam(match.teamId)) return null;
 
     const team = await ctx.db.get(match.teamId);
     if (!team) return null;

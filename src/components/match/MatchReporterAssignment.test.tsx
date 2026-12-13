@@ -81,3 +81,39 @@ it("requires a separate revocation confirmation and blocks the write when offlin
   await act(async () => { fireEvent.click(confirm); });
   expect(assignReporter).toHaveBeenCalledExactlyOnceWith({ matchId, email: null });
 });
+
+it("copies just the public match link after the assigned Reporter arrives from Convex", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const duty = { canAssignReporter: true, publicCode: "abc123", status: "scheduled" };
+  vi.mocked(useQuery).mockReturnValue(duty);
+  const { rerender } = renderOpen();
+  const button = () => screen.queryByRole("button", { name: "Kopieer Reporter-link" });
+  expect(button()).not.toBeInTheDocument();
+
+  vi.mocked(useQuery).mockReturnValue({ ...duty, reporterEmail });
+  rerender(<MatchReporterAssignment matchId={matchId} />);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Kopieer Reporter-link" })); });
+  expect(writeText).toHaveBeenCalledExactlyOnceWith("https://dialive.online/live/ABC123?tab=meer");
+  expect(screen.getByText("Reporter-link gekopieerd.")).toBeVisible();
+  expect(assignReporter).not.toHaveBeenCalled();
+
+  vi.mocked(useQuery).mockReturnValue({ ...duty, reporterEmail, status: "finished" });
+  rerender(<MatchReporterAssignment matchId={matchId} />);
+  expect(button()).not.toBeInTheDocument();
+});
+
+it("offers a selectable public link if the clipboard is unavailable", async () => {
+  const writeText = vi.fn().mockRejectedValue(new Error("Clipboard denied"));
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  vi.mocked(useQuery).mockReturnValue({ canAssignReporter: true, reporterEmail, publicCode: "ABC123", status: "live" });
+  const { rerender } = renderOpen();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Kopieer Reporter-link" })); });
+  expect(screen.getByRole("textbox", { name: "Selecteer en kopieer de Reporter-link" }))
+    .toHaveValue("https://dialive.online/live/ABC123?tab=meer");
+
+  vi.mocked(useConvexConnectionState).mockReturnValue({ ...initialConnection, isWebSocketConnected: false });
+  rerender(<MatchReporterAssignment matchId={matchId} />);
+  expect(screen.getByRole("button", { name: "Kopieer Reporter-link" })).toBeDisabled();
+  expect(screen.queryByRole("textbox", { name: "Selecteer en kopieer de Reporter-link" })).not.toBeInTheDocument();
+});

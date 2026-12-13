@@ -16,6 +16,7 @@ type MatchDutyView = {
   canClaimReferee: boolean;
   canRelease: boolean;
   canAssignReporter: boolean;
+  publicCode?: string;
   reporterEmail?: string;
 };
 

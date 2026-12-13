@@ -12,6 +12,9 @@ type Props = { matchId: Id<"matches"> };
 export function MatchReporterAssignment({ matchId }: Props) {
   const duty = useQuery(matchDutyApi.get, { matchId });
   if (!duty?.canAssignReporter) return null;
+  const code = duty.publicCode?.trim().toUpperCase();
+  const inviteUrl = duty.reporterEmail && duty.cancelledAt == null && duty.status !== "finished"
+    && code && /^[A-Z0-9]{6}$/.test(code) ? `https://dialive.online/live/${code}?tab=meer` : undefined;
 
   return (
     <details className="rounded-xl border border-slate-200 bg-white px-3">
@@ -22,15 +25,19 @@ export function MatchReporterAssignment({ matchId }: Props) {
         {duty.reporterEmail ? `Toegang voor ${duty.reporterEmail}.` : "Geen Reporter aangewezen."}
       </p>
       <ReporterAssignmentForm
-        key={`${matchId}:${duty.reporterEmail ?? ""}`}
+        key={`${matchId}:${duty.reporterEmail ?? ""}:${inviteUrl ?? ""}`}
         matchId={matchId}
         reporterEmail={duty.reporterEmail ?? null}
+        inviteUrl={inviteUrl}
       />
     </details>
   );
 }
 
-function ReporterAssignmentForm({ matchId, reporterEmail }: Props & { reporterEmail: string | null }) {
+function ReporterAssignmentForm({ matchId, reporterEmail, inviteUrl }: Props & {
+  reporterEmail: string | null;
+  inviteUrl?: string;
+}) {
   const assignReporter = useMutation(matchDutyApi.assignReporter);
   const { isWebSocketConnected } = useConvexConnectionState();
   const inputId = useId();
@@ -40,6 +47,7 @@ function ReporterAssignmentForm({ matchId, reporterEmail }: Props & { reporterEm
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<"copied" | "manual">();
 
   const normalizedEmail = normalizeEmail(email);
   const canSave = normalizedEmail !== null && normalizedEmail !== reporterEmail
@@ -67,6 +75,16 @@ function ReporterAssignmentForm({ matchId, reporterEmail }: Props & { reporterEm
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (canSave && !confirmRevoke) void save(normalizedEmail);
+  }
+
+  async function copyInvite() {
+    if (!inviteUrl || blocked || confirmRevoke) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
   }
 
   return (
@@ -116,8 +134,24 @@ function ReporterAssignmentForm({ matchId, reporterEmail }: Props & { reporterEm
               Reporter intrekken
             </button>
           ) : null}
+          {inviteUrl ? (
+            <button type="button" disabled={blocked} onClick={() => void copyInvite()}
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 disabled:opacity-60">
+              Kopieer Reporter-link
+            </button>
+          ) : null}
         </div>
       )}
+      {inviteUrl && !blocked && !confirmRevoke && copyState === "copied" ? (
+        <p role="status" className="text-slate-700">Reporter-link gekopieerd.</p>
+      ) : null}
+      {inviteUrl && !blocked && !confirmRevoke && copyState === "manual" ? (
+        <label className="block text-slate-700">
+          Selecteer en kopieer de Reporter-link
+          <input readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()}
+            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" />
+        </label>
+      ) : null}
       {isSaving ? <p role="status" className="text-slate-700">Reporter bijwerken…</p> : null}
       {!isWebSocketConnected ? <p role="status" className="text-slate-700">Verbinding herstellen…</p> : null}
       {error ? <p role="alert" className="text-red-800">{error}</p> : null}

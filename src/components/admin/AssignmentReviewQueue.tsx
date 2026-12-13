@@ -3,8 +3,10 @@
 import { useRef, useState } from "react";
 import { useConvexConnectionState, useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
 import { ConvexError } from "convex/values";
-import type { FunctionArgs } from "convex/server";
+import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
+import { refereeAvailabilityApi } from "@/lib/referee/availabilityApi";
+import { availabilityDateKey } from "@/lib/referee/availabilityDates";
 import { refereeReviewApi, type RefereeReviewDecision, type RefereeReviewItem } from "@/lib/referee/reviewApi";
 import { activeSeasonKey } from "@/lib/season";
 import { AssignmentBoardPanel } from "./AssignmentBoardPanel";
@@ -16,6 +18,7 @@ const dateLabel = new Intl.DateTimeFormat("nl-NL", {
 });
 const actionClass = "min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 disabled:opacity-50";
 const actionLabels = { assign: "Indelen", search: "Verder zoeken" };
+const availabilityLabels = { available: "Beschikbaar", unavailable: "Verhinderd", unset: "Niet doorgegeven" };
 
 function matchLabel(row: RefereeReviewItem) {
   return `${row.teamName} ${row.isHome ? "–" : "@"} ${row.opponent}`;
@@ -35,7 +38,34 @@ export function AssignmentReviewQueue() {
   const referees = useQuery(api.matches.listActiveReferees, search ? {} : "skip") as ActiveRefereeOption[] | undefined;
   const editableMatch = editorMatches?.find(({ _id }) => _id === search?.matchId);
   const rows = Array.isArray(queue) ? queue : [];
-  const stale = intent != null && rows.find(({ matchId }) => matchId === intent.args.matchId)?.revision !== intent.args.revision;
+  const current = rows.find(({ matchId }) => matchId === intent?.args.matchId);
+  const candidate = current?.status === "pending" ? current.candidate : undefined;
+  const assigning = intent?.args.decision === "assign";
+  const stale = intent != null && (current?.revision !== intent.args.revision || (assigning && (
+    candidate?.refereeId !== intent.row.candidate?.refereeId || current?.scheduledAt !== intent.row.scheduledAt
+  )));
+  const assignment = assigning && !stale && candidate ? current : undefined;
+  const availabilityRequests: RequestForQueries = assignment && isWebSocketConnected
+    ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: assignment.matchId } } }
+    : {};
+  const { availability } = useQueries(availabilityRequests) as {
+    availability?: FunctionReturnType<typeof refereeAvailabilityApi.adminMatch> | Error;
+  };
+  const availabilityDate = assignment ? availabilityDateKey(assignment.scheduledAt) : undefined;
+  const status = isWebSocketConnected && availability && !(availability instanceof Error) && availability.date === availabilityDate
+    ? availability.entries.find(({ refereeId }) => refereeId === candidate?.refereeId)?.status ?? "unset"
+    : undefined;
+  const cannotAssign = status === "unavailable";
+  const canConfirm = isWebSocketConnected && !busy && (retry || (!stale && !cannotAssign));
+
+  function dayAvailabilityMessage() {
+    if (!isWebSocketConnected) return "Dagbeschikbaarheid tijdelijk niet beschikbaar zonder verbinding.";
+    if (availability === undefined) return "Dagbeschikbaarheid laden…";
+    if (availability instanceof Error) return "Dagbeschikbaarheid kon niet worden opgehaald.";
+    if (availability === null) return "Dagbeschikbaarheid kon niet worden gecontroleerd.";
+    if (status === undefined) return "De ontvangen dagbeschikbaarheid hoort bij een andere speeldag.";
+    return `Dagbeschikbaarheid · ${availabilityLabels[status]}`;
+  }
 
   function ask(row: RefereeReviewItem, decision: RefereeReviewDecision) {
     if (busy || intent || !isWebSocketConnected) return;
@@ -44,7 +74,7 @@ export function AssignmentReviewQueue() {
   }
 
   async function confirm() {
-    if (!intent || running.current || !isWebSocketConnected || (stale && !retry)) return;
+    if (!intent || running.current || !canConfirm) return;
     running.current = true;
     setBusy(true);
     setMessage("");
@@ -77,10 +107,12 @@ export function AssignmentReviewQueue() {
         <section aria-label="Beoordeling bevestigen" className="space-y-2 rounded-xl border border-dia-green bg-white p-3">
           <h3 className="text-base font-semibold text-slate-900">{actionLabels[intent.args.decision]} bevestigen</h3>
           <p className="text-sm text-slate-700">{matchLabel(intent.row)}{intent.row.candidate ? ` · ${intent.row.candidate.name}` : ""}</p>
+          {assignment && <p role="status" className="text-sm text-slate-700">{dayAvailabilityMessage()}</p>}
+          {cannotAssign && !retry && <p className="text-sm text-slate-700">Deze scheidsrechter heeft doorgegeven op de wedstrijddag verhinderd te zijn. Kies Verder zoeken om een ander te vinden.</p>}
           {stale && !retry && <p role="status" className="text-sm text-slate-600">De wedstrijd of aanmelding is gewijzigd. Kies opnieuw.</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={actionClass} disabled={busy || retry} onClick={() => setIntent(null)}>Annuleren</button>
-            <button type="button" className={actionClass} disabled={busy || !isWebSocketConnected || (stale && !retry)} onClick={() => void confirm()}>
+            <button type="button" className={actionClass} disabled={!canConfirm} onClick={() => void confirm()}>
               {busy ? "Bezig…" : retry ? "Opnieuw proberen" : "Bevestigen"}
             </button>
           </div>

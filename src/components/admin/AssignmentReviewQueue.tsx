@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useConvexConnectionState, useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
@@ -45,9 +45,10 @@ export function AssignmentReviewQueue() {
     candidate?.refereeId !== intent.row.candidate?.refereeId || current?.scheduledAt !== intent.row.scheduledAt
   )));
   const assignment = assigning && !stale && candidate ? current : undefined;
-  const availabilityRequests: RequestForQueries = assignment && isWebSocketConnected
-    ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: assignment.matchId } } }
-    : {};
+  const availabilityMatchId = isWebSocketConnected ? assignment?.matchId : undefined;
+  const availabilityRequests = useMemo((): RequestForQueries => availabilityMatchId
+    ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: availabilityMatchId } } }
+    : {}, [availabilityMatchId]);
   const { availability } = useQueries(availabilityRequests) as {
     availability?: FunctionReturnType<typeof refereeAvailabilityApi.adminMatch> | Error;
   };

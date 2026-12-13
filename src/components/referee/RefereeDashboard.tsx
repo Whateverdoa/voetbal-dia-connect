@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueries, useQuery } from "convex/react";
+import { useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -13,6 +13,9 @@ type Tab = "beschikbaar" | "mijn" | "meldingen";
 type ReviewResult = FunctionReturnType<typeof refereeReviewApi.getOwn>;
 type ReviewStatus = NonNullable<ReviewResult>[number]["status"];
 const reviewBatchSize = 100;
+const ownPendingRequests: RequestForQueries = {
+  pending: { query: refereeReviewApi.getOwnPending, args: {} },
+};
 
 interface AssignedMatch {
   id: string;
@@ -35,6 +38,40 @@ function formatDate(timestamp?: number): string {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function PendingApplications() {
+  const { pending } = useQueries(ownPendingRequests);
+  const result: FunctionReturnType<typeof refereeReviewApi.getOwnPending> | Error | undefined = pending;
+
+  return (
+    <section aria-label="Mijn aanmeldingen" className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
+      <h2 className="font-semibold text-slate-900">Mijn aanmeldingen</h2>
+      {result === undefined ? (
+        <p role="status" className="text-sm text-slate-600">Aanmeldingen laden…</p>
+      ) : result instanceof Error ? (
+        <p role="status" className="text-sm text-slate-600">Je aanmeldingen konden niet worden opgehaald.</p>
+      ) : result === null ? (
+        <p className="text-sm text-slate-600">Je account heeft geen toegang tot aanmeldingen.</p>
+      ) : result.length === 0 ? (
+        <p className="text-sm text-slate-600">Je hebt geen openstaande aanmeldingen.</p>
+      ) : (
+        <ul aria-label="Openstaande aanmeldingen" className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+          {result.map(({ matchId, teamName, opponent, isHome, scheduledAt }) => (
+            <li key={matchId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <p className="break-words text-sm font-medium text-slate-900">
+                  {isHome ? teamName : opponent} vs {isHome ? opponent : teamName}
+                </p>
+                <time dateTime={new Date(scheduledAt).toISOString()} className="text-xs text-slate-600">{formatDate(scheduledAt)}</time>
+              </div>
+              <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900">Te beoordelen</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 export function RefereeDashboard({
@@ -165,6 +202,10 @@ export function RefereeDashboard({
 
       {availability && (
         <div className="max-w-lg mx-auto px-4 pt-4">{availability}</div>
+      )}
+
+      {canActAsReferee && (
+        <div className="max-w-lg mx-auto px-4 pt-4"><PendingApplications /></div>
       )}
 
       <div className="max-w-lg mx-auto px-4 pt-4">

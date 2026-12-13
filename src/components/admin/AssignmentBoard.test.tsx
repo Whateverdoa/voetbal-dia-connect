@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQueries, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { matchDutyApi } from "@/lib/matchDutyApi";
 import { getAssignmentDateKey, getAssignmentDateLabel } from "@/lib/admin/assignmentBoard";
+import { availabilityDateKey } from "@/lib/referee/availabilityDates";
+import { refereeAvailabilityApi } from "@/lib/referee/availabilityApi";
 import { AssignmentBoard } from "./AssignmentBoard";
 
 const mockUseQuery = vi.mocked(useQuery);
 const mockUseMutation = vi.mocked(useMutation);
+const mockUseQueries = vi.mocked(useQueries);
 
 const matchDayOne = new Date(2026, 2, 14, 10, 0).getTime();
 const matchDayTwo = new Date(2026, 2, 21, 11, 30).getTime();
@@ -146,6 +148,7 @@ describe("AssignmentBoard", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseQueries.mockReturnValue({});
     vi.spyOn(Date, "now").mockReturnValue(matchDayOne);
 
     mockUseQuery.mockImplementation((...args) => {
@@ -199,7 +202,7 @@ describe("AssignmentBoard", () => {
 
   it("switches clubs and weeks, searches, then opens the assignment panel", async () => {
     const readQuery = mockUseQuery.getMockImplementation()!;
-    mockUseQuery.mockImplementation((...args) => args[0] === matchDutyApi.get
+    mockUseQuery.mockImplementation((...args) => args[0] === api.matchDuty.get
       ? { canAssignReporter: true } as never
       : readQuery(...args));
     render(<AssignmentBoard />);
@@ -220,7 +223,7 @@ describe("AssignmentBoard", () => {
     const reporterSummary = screen.getByText("Reporter beheren");
     expect(reporterSummary).toBeVisible();
     expect(reporterSummary.closest("form")).toBeNull();
-    expect(mockUseQuery).toHaveBeenCalledWith(matchDutyApi.get, { matchId: "match-3" });
+    expect(mockUseQuery).toHaveBeenCalledWith(api.matchDuty.get, { matchId: "match-3" });
   });
 
   it("offers a direct assignment shortcut on narrow screens when earlier matches are already assigned", () => {
@@ -241,6 +244,30 @@ describe("AssignmentBoard", () => {
 
     fireEvent.click(action);
     expect(screen.getByRole("dialog", { name: "VR1" })).toBeVisible();
+  });
+
+  it("keeps clicks inside the match dialog and restores focus after dismissing it", () => {
+    render(<AssignmentBoard />);
+
+    const trigger = within(screen.getByRole("region", { name: getAssignmentDateLabel(matchDayOne) }))
+      .getByRole("button", { name: "Toewijzen JO11-1 vs SCO" });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "JO11-1" });
+    const heading = within(dialog).getByRole("heading", { name: "JO11-1" });
+    expect(heading).toHaveFocus();
+    fireEvent.click(heading);
+    expect(dialog).toBeVisible();
+
+    fireEvent.click(dialog);
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    fireEvent(screen.getByRole("dialog", { name: "JO11-1" }), new Event("cancel", { cancelable: true }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it("saves a new referee assignment and can reset pending field changes", async () => {
@@ -272,5 +299,38 @@ describe("AssignmentBoard", () => {
     fireEvent.click(screen.getByText("Annuleren"));
 
     expect(screen.getByDisplayValue("Baronie")).toBeInTheDocument();
+  });
+
+  it("shows day counts and candidate declarations only for the confirmed match day", () => {
+    const date = availabilityDateKey(matchDayOne);
+    mockUseQueries.mockImplementation(({ availability }) => {
+      if (availability?.query === refereeAvailabilityApi.adminDays) {
+        return { availability: [{ date, available: 1, unavailable: 0 }] };
+      }
+      if (availability?.query === refereeAvailabilityApi.adminMatch) {
+        return { availability: { date, entries: [{ refereeId: "ref-1", status: "available" }] } };
+      }
+      return {};
+    });
+    render(<AssignmentBoard />);
+
+    expect(screen.getByText("Beschikbaarheid · 1 beschikbaar · 0 niet beschikbaar · 1 niet doorgegeven")).toBeVisible();
+    expect(mockUseQueries).toHaveBeenCalledWith({ availability: {
+      query: refereeAvailabilityApi.adminDays,
+      args: { dates: ["2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-14", "2026-03-15"] },
+    } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Toewijzen JO11-1 vs SCO" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(mockUseQueries).toHaveBeenCalledWith({ availability: {
+      query: refereeAvailabilityApi.adminMatch, args: { matchId: "match-1" },
+    } });
+    expect(dialog.getByRole("button", { name: /Ref A.*geschikt.*Beschikbaar/ })).toBeVisible();
+    expect(dialog.getByRole("button", { name: /Ref B.*geschikt.*Niet doorgegeven/ })).toBeVisible();
+
+    fireEvent.change(dialog.getByLabelText("Datum/tijd"), { target: { value: "2026-03-16T10:00" } });
+    expect(dialog.queryByText("Niet doorgegeven")).not.toBeInTheDocument();
+    expect(dialog.getByText("Sla de nieuwe datum op om de dagbeschikbaarheid te bekijken.")).toBeVisible();
+    expect(mockUpdateMatch).not.toHaveBeenCalled();
   });
 });

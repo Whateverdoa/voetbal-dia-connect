@@ -1,7 +1,8 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
-import { useQuery } from "convex/react";
+import { useQueries, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import {
@@ -22,6 +23,8 @@ import {
   type AssignmentBoardRefereeNeedFilter,
 } from "@/lib/admin/assignmentBoardWindowFilters";
 import { getPlayWeekStartMs } from "@/lib/referee/playWeek";
+import { refereeAvailabilityApi } from "@/lib/referee/availabilityApi";
+import { availabilityDateKey, formatAvailabilityDate } from "@/lib/referee/availabilityDates";
 import { activeSeasonKey } from "@/lib/season";
 import { AssignmentBoardPanel } from "./AssignmentBoardPanel";
 import { AssignmentBoardTable } from "./AssignmentBoardTable";
@@ -63,13 +66,26 @@ export function AssignmentBoard() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const deferredSearchTerm = useDeferredValue(searchTerm);
 
+  const referenceTime = weekOffset === 0 ? now : getPlayWeekStartMs(now) + (weekOffset * 7 + 1) * dayMs;
+  const { weekStart, weekEnd } = getAssignmentWeekBounds(referenceTime);
+  const singleWeek = dateWindowFilter === "huidige-speelweek";
+  const availabilityDates = singleWeek
+    ? Array.from({ length: 7 }, (_, index) => availabilityDateKey(weekStart + (index + 0.5) * dayMs))
+    : [...new Set((boardData ?? []).flatMap(({ dateKey, scheduledAt }) =>
+      dateKey === dayFilter && scheduledAt !== undefined ? [availabilityDateKey(scheduledAt)] : []))].slice(0, 7);
+  const { availability } = useQueries(boardData && availabilityDates.length > 0
+    ? { availability: { query: refereeAvailabilityApi.adminDays, args: { dates: availabilityDates } } }
+    : {});
+  const availabilityResult: FunctionReturnType<typeof refereeAvailabilityApi.adminDays> | Error | undefined = availability;
+
   if (boardData === undefined) {
     return <p className="py-6 text-sm text-slate-600" role="status">Wedstrijden laden…</p>;
   }
 
-  const referenceTime = weekOffset === 0 ? now : getPlayWeekStartMs(now) + (weekOffset * 7 + 1) * dayMs;
-  const { weekStart, weekEnd } = getAssignmentWeekBounds(referenceTime);
-  const singleWeek = dateWindowFilter === "huidige-speelweek";
+  const availabilityByDate = new Map(
+    (Array.isArray(availabilityResult) ? availabilityResult : [])
+      .filter(({ date }) => availabilityDates.includes(date)).map((day) => [day.date, day]),
+  );
   const periodLabel = singleWeek
     ? weekFormatter.formatRange(weekStart, weekEnd - 1)
     : dateWindowFilter === "drie-weekenden" ? "Komende 3 weekenden" : "Hele seizoen";
@@ -207,16 +223,31 @@ export function AssignmentBoard() {
       )}
 
       <div className="min-w-0 space-y-3" aria-label="Wedstrijdprogramma">
-        {visibleDays.map(({ key, label, matches }) => (
-          <section className="min-w-0 space-y-1.5" key={key} aria-label={label}>
-            <h3 className="text-sm font-semibold text-slate-600">{label}</h3>
-            <AssignmentBoardTable
-              matches={matches}
-              selectedMatchId={selectedMatchId}
-              onSelect={setSelectedMatchId}
-            />
-          </section>
-        ))}
+        {availabilityResult instanceof Error && <p role="status" className="text-sm text-slate-600">Dagbeschikbaarheid kon niet worden opgehaald.</p>}
+        {visibleDays.map(({ key, label, matches }) => {
+          const matchDates = new Set(matches.flatMap(({ scheduledAt }) =>
+            scheduledAt === undefined ? [] : [availabilityDateKey(scheduledAt)]));
+          return (
+            <section className="min-w-0 space-y-1.5" key={key} aria-label={label}>
+              <h3 className="text-sm font-semibold text-slate-600">{label}</h3>
+              {[...matchDates].map((date) => {
+                const day = availabilityByDate.get(date);
+                if (!day) return null;
+                const unknown = referees ? Math.max(0, referees.length - day.available - day.unavailable) : null;
+                return (
+                  <p key={date} className="text-xs text-slate-600">
+                    {date === key ? "Beschikbaarheid" : `Beschikbaarheid ${formatAvailabilityDate(date)}`} · {day.available} beschikbaar · {day.unavailable} niet beschikbaar{unknown == null ? "" : ` · ${unknown} niet doorgegeven`}
+                  </p>
+                );
+              })}
+              <AssignmentBoardTable
+                matches={matches}
+                selectedMatchId={selectedMatchId}
+                onSelect={setSelectedMatchId}
+              />
+            </section>
+          );
+        })}
         {visibleDays.length === 0 && (
           <p className="rounded-lg border border-slate-200 bg-white px-4 py-5 text-sm text-slate-600">
             {openOnly ? "Geen wedstrijden zonder scheidsrechter in deze selectie." : "Geen wedstrijden in deze selectie."}

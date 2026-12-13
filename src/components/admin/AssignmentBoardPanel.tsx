@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQueries, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import clsx from "clsx";
 import { AlertTriangle, Check, Flag, Plus, Save, Trash2, X } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { getQualificationState } from "@/lib/admin/assignmentBoard";
 import { formatDateTimeInput } from "@/lib/dateUtils";
+import { refereeAvailabilityApi } from "@/lib/referee/availabilityApi";
+import { availabilityDateKey, formatAvailabilityDate } from "@/lib/referee/availabilityDates";
 import { formatMatchDate } from "@/types/publicMatch";
 import type { ActiveRefereeOption, AssignmentBoardMatch } from "./types";
 import { MatchVersusLogos } from "@/components/MatchVersusLogos";
@@ -17,6 +20,12 @@ const qualificationStyles = {
   geschikt: "bg-dia-green-light text-dia-black",
   mogelijk: "bg-amber-100 text-amber-700",
   onbekend: "bg-slate-200 text-slate-600",
+};
+
+const availabilityLabels = {
+  available: { label: "Beschikbaar", style: "bg-dia-green-light text-dia-black" },
+  unavailable: { label: "Niet beschikbaar", style: "bg-amber-100 text-amber-800" },
+  unset: { label: "Niet doorgegeven", style: "bg-slate-100 text-slate-600" },
 };
 
 export function AssignmentBoardPanel({
@@ -49,6 +58,17 @@ export function AssignmentBoardPanel({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [panelMessage, setPanelMessage] = useState("");
+  const savedDay = match.scheduledAt === undefined ? null : availabilityDateKey(match.scheduledAt);
+  const draftTime = Date.parse(scheduledAt);
+  const draftDay = Number.isFinite(draftTime) ? availabilityDateKey(draftTime) : null;
+  const dayChanged = draftDay !== savedDay;
+  const { availability } = useQueries(savedDay && !dayChanged
+    ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: match._id } } }
+    : {});
+  const availabilityResult: FunctionReturnType<typeof refereeAvailabilityApi.adminMatch> | Error | undefined = availability;
+  const refereeAvailability = availabilityResult && !(availabilityResult instanceof Error) && availabilityResult.date === savedDay && !dayChanged
+    ? new Map(availabilityResult.entries.map(({ refereeId, status }) => [refereeId, status]))
+    : null;
   const panelId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -219,6 +239,13 @@ export function AssignmentBoardPanel({
                 </span>
               </div>
 
+              {refereeAvailability && savedDay && (
+                <p className="mt-2 text-xs text-slate-600">Beschikbaarheid op {formatAvailabilityDate(savedDay)}</p>
+              )}
+              {dayChanged && <p className="mt-2 text-xs text-slate-600">Sla de nieuwe datum op om de dagbeschikbaarheid te bekijken.</p>}
+              {availabilityResult instanceof Error && !dayChanged && (
+                <p role="status" className="mt-2 text-xs text-slate-600">Dagbeschikbaarheid kon niet worden opgehaald.</p>
+              )}
               <div className="mt-4 space-y-2">
                 <button
                   type="button"
@@ -240,6 +267,7 @@ export function AssignmentBoardPanel({
                   {referees?.map((referee) => {
                     const qualificationState = getQualificationState(match.matchQualificationTags, referee.qualificationTags);
                     const isSelected = selectedRefereeId === referee.id;
+                    const status = refereeAvailability && availabilityLabels[refereeAvailability.get(referee.id) ?? "unset"];
                     return (
                       <button
                         key={referee.id}
@@ -268,10 +296,11 @@ export function AssignmentBoardPanel({
                             )}
                           </div>
                         </div>
-                        <div className="flex flex-col items-end gap-2">
+                        <div className="flex shrink-0 flex-col items-end gap-2">
                           <span className={clsx("rounded-full px-2.5 py-1 text-xs font-semibold", qualificationStyles[qualificationState])}>
                             {qualificationState}
                           </span>
+                          {status && <span className={clsx("rounded-full px-2.5 py-1 text-xs font-medium", status.style)}>{status.label}</span>}
                           {isSelected && <Check size={16} className="text-dia-black" />}
                         </div>
                       </button>

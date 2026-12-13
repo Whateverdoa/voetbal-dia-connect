@@ -6,6 +6,7 @@ import { useClerk } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { AdminDashboardControls } from "@/components/AdminDashboardControls";
+import { RefereeAvailabilityPanel } from "@/components/referee/RefereeAvailabilityPanel";
 import { RefereeDashboard } from "@/components/referee/RefereeDashboard";
 import { useRoleViewMode } from "@/hooks/useRoleViewMode";
 import { activeSeasonKey } from "@/lib/season";
@@ -137,6 +138,7 @@ function RefereePageReady({ roles }: { roles: string[] }) {
       assignedMatches={filteredMatches}
       viewingAsAdmin={data.viewingAsAdmin === true}
       toolbar={toolbar}
+      availability={hasOwnRole && viewMode === "own" && !data.viewingAsAdmin ? <RefereeAvailabilityPanel /> : undefined}
       onLogout={() => {
         void signOut({ redirectUrl: "/" });
       }}

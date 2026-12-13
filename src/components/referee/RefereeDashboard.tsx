@@ -36,12 +36,14 @@ export function RefereeDashboard({
   assignedMatches,
   viewingAsAdmin = false,
   toolbar,
+  availability,
   onLogout,
 }: {
   refereeName: string;
   assignedMatches: AssignedMatch[];
   viewingAsAdmin?: boolean;
   toolbar?: ReactNode;
+  availability?: ReactNode;
   onLogout: () => void;
 }) {
   const [tab, setTab] = useState<Tab>(viewingAsAdmin ? "mijn" : "beschikbaar");
@@ -116,6 +118,10 @@ export function RefereeDashboard({
         <div className="max-w-lg mx-auto px-4 pt-4 space-y-3">
           {toolbar}
         </div>
+      )}
+
+      {availability && (
+        <div className="max-w-lg mx-auto px-4 pt-4">{availability}</div>
       )}
 
       <div className="max-w-lg mx-auto px-4 pt-4">

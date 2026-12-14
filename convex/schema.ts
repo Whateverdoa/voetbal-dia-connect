@@ -93,6 +93,14 @@ export default defineSchema({
     .index("by_pin", ["pin"])
     .index("by_email", ["email"]),
 
+  refereeAvailability: defineTable({
+    refereeId: v.id("referees"),
+    date: v.string(),
+    status: v.union(v.literal("available"), v.literal("unavailable")),
+  })
+    .index("by_refereeId_and_date", ["refereeId", "date"])
+    .index("by_date_and_refereeId", ["date", "refereeId"]),
+
   /** Weekly claim window for hybrid referee pool assignment. */
   refereeClaimWindows: defineTable({
     seasonKey: v.string(),

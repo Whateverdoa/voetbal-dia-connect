@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
+import { useConvexConnectionState, useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import clsx from "clsx";
 import { AlertTriangle, Check, Flag, Plus, Save, Trash2, X } from "lucide-react";
@@ -41,6 +41,7 @@ export function AssignmentBoardPanel({
   onStatusMessage: (message: string) => void;
 }) {
   const updateMatch = useMutation(api.admin.updateMatch);
+  const { isWebSocketConnected } = useConvexConnectionState();
   const addPlayerToMatch = useMutation(api.admin.addPlayerToMatch);
   const createPlayerAndAddToMatch = useMutation(api.admin.createPlayerAndAddToMatch);
   const deleteMatch = useMutation(api.admin.deleteMatch);
@@ -60,18 +61,36 @@ export function AssignmentBoardPanel({
   const [saving, setSaving] = useState(false);
   const [panelMessage, setPanelMessage] = useState("");
   const savedDay = match.scheduledAt === undefined ? null : availabilityDateKey(match.scheduledAt);
-  const draftTime = Date.parse(scheduledAt);
-  const draftDay = Number.isFinite(draftTime) ? availabilityDateKey(draftTime) : null;
+  const kickoffChanged = scheduledAt !== "" && scheduledAt !== formatDateTimeInput(match.scheduledAt);
+  const draftTime = kickoffChanged ? Date.parse(scheduledAt) : match.scheduledAt;
+  const draftDay = draftTime !== undefined && Number.isFinite(draftTime) ? availabilityDateKey(draftTime) : null;
   const dayChanged = draftDay !== savedDay;
-  const availabilityMatchId = savedDay && !dayChanged ? match._id : null;
+  const refereeChanged = selectedRefereeId !== (match.refereeId ?? "");
+  const newRefereeId = refereeChanged && selectedRefereeId ? selectedRefereeId as Id<"referees"> : null;
+  const checkAvailability = newRefereeId !== null && draftDay !== null
+    && (match.status === "scheduled" || match.status === "lineup");
+  const availabilityMatchId = isWebSocketConnected && savedDay && !dayChanged ? match._id : null;
+  const candidateDate = isWebSocketConnected && checkAvailability && dayChanged ? draftDay : null;
+  const candidateRefereeId = candidateDate ? newRefereeId : null;
   const availabilityQueries = useMemo((): RequestForQueries => availabilityMatchId
     ? { availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId: availabilityMatchId } } }
-    : {}, [availabilityMatchId]);
-  const { availability } = useQueries(availabilityQueries);
-  const availabilityResult: FunctionReturnType<typeof refereeAvailabilityApi.adminMatch> | Error | undefined = availability;
+    : candidateDate && candidateRefereeId
+      ? { candidate: { query: refereeAvailabilityApi.adminCandidateDay, args: { date: candidateDate, refereeId: candidateRefereeId } } }
+      : {}, [availabilityMatchId, candidateDate, candidateRefereeId]);
+  const { availability: availabilityResult, candidate: candidateResult } = useQueries(availabilityQueries) as {
+    availability?: FunctionReturnType<typeof refereeAvailabilityApi.adminMatch> | Error;
+    candidate?: FunctionReturnType<typeof refereeAvailabilityApi.adminCandidateDay> | Error;
+  };
   const refereeAvailability = availabilityResult && !(availabilityResult instanceof Error) && availabilityResult.date === savedDay && !dayChanged
     ? new Map(availabilityResult.entries.map(({ refereeId, status }) => [refereeId, status]))
     : null;
+  const selectedAvailability = candidateResult && !(candidateResult instanceof Error)
+    && candidateResult.date === candidateDate && candidateResult.refereeId === newRefereeId
+    ? candidateResult.status
+    : newRefereeId && refereeAvailability ? refereeAvailability.get(newRefereeId) ?? "unset" : undefined;
+  const activeAvailabilityResult = dayChanged ? candidateResult : availabilityResult;
+  const canSave = isWebSocketConnected && !saving && !!opponent.trim()
+    && (!checkAvailability || (selectedAvailability !== undefined && selectedAvailability !== "unavailable"));
   const panelId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -135,15 +154,16 @@ export function AssignmentBoardPanel({
   }
 
   async function handleSave() {
-    if (saving) return;
+    if (!canSave) return;
     setSaving(true);
     try {
       await updateMatch({
         matchId: match._id,
-        opponent: opponent.trim(),
-        isHome,
-        scheduledAt: scheduledAt ? new Date(scheduledAt).getTime() : undefined,
-        refereeId: selectedRefereeId ? (selectedRefereeId as Id<"referees">) : null,
+        ...(opponent.trim() !== match.opponent ? { opponent: opponent.trim() } : {}),
+        ...(isHome !== match.isHome ? { isHome } : {}),
+        ...(kickoffChanged ? { scheduledAt: draftTime } : {}),
+        ...(refereeChanged ? { refereeId: newRefereeId } : {}),
+        ...(newRefereeId ? { expectedRefereeScheduledAt: match.scheduledAt ?? null } : {}),
       });
       reportStatus("Wedstrijd bijgewerkt");
     } catch (error) {
@@ -245,9 +265,16 @@ export function AssignmentBoardPanel({
               {refereeAvailability && savedDay && (
                 <p className="mt-2 text-xs text-slate-600">Beschikbaarheid op {formatAvailabilityDate(savedDay)}</p>
               )}
-              {dayChanged && <p className="mt-2 text-xs text-slate-600">Sla de nieuwe datum op om de dagbeschikbaarheid te bekijken.</p>}
-              {availabilityResult instanceof Error && !dayChanged && (
-                <p role="status" className="mt-2 text-xs text-slate-600">Dagbeschikbaarheid kon niet worden opgehaald.</p>
+              {dayChanged && !checkAvailability && <p className="mt-2 text-xs text-slate-600">Kies een nieuwe scheidsrechter om de beschikbaarheid op de nieuwe datum te controleren.</p>}
+              {checkAvailability && !isWebSocketConnected && (
+                <p role="status" className="mt-2 text-xs text-slate-600">Dagbeschikbaarheid tijdelijk niet beschikbaar zonder verbinding.</p>
+              )}
+              {checkAvailability && isWebSocketConnected && selectedAvailability === undefined && (
+                <p role="status" className="mt-2 text-xs text-slate-600">{activeAvailabilityResult === undefined
+                  ? "Dagbeschikbaarheid laden…" : "Dagbeschikbaarheid kon niet worden gecontroleerd."}</p>
+              )}
+              {checkAvailability && selectedAvailability === "unavailable" && (
+                <p role="status" className="mt-2 text-xs text-slate-600">Deze scheidsrechter is verhinderd op de wedstrijddag. Kies iemand anders.</p>
               )}
               <div className="mt-4 space-y-2">
                 <button
@@ -270,15 +297,19 @@ export function AssignmentBoardPanel({
                   {referees?.map((referee) => {
                     const qualificationState = getQualificationState(match.matchQualificationTags, referee.qualificationTags);
                     const isSelected = selectedRefereeId === referee.id;
-                    const status = refereeAvailability && availabilityLabels[refereeAvailability.get(referee.id) ?? "unset"];
+                    const availability = refereeAvailability ? refereeAvailability.get(referee.id) ?? "unset"
+                      : isSelected && candidateDate ? selectedAvailability : undefined;
+                    const status = availability ? availabilityLabels[availability] : undefined;
+                    const unavailable = !isSelected && availability === "unavailable" && (match.status === "scheduled" || match.status === "lineup");
                     return (
                       <button
                         key={referee.id}
                         type="button"
                         aria-pressed={isSelected}
+                        disabled={unavailable}
                         onClick={() => setSelectedRefereeId(referee.id)}
                         className={clsx(
-                          "flex w-full items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition",
+                          "flex w-full items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition disabled:opacity-60",
                           isSelected ? "border-dia-green bg-dia-green-light" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                         )}
                       >
@@ -480,7 +511,7 @@ export function AssignmentBoardPanel({
             <button type="button" onClick={resetFields} className="inline-flex min-h-[48px] items-center justify-center rounded-2xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
               Annuleren
             </button>
-            <button type="button" onClick={handleSave} disabled={saving || !opponent.trim()} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-dia-green px-5 py-3 text-sm font-semibold text-white transition hover:bg-dia-green-dark disabled:bg-slate-300 md:flex-none">
+            <button type="button" onClick={handleSave} disabled={!canSave} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-dia-green px-5 py-3 text-sm font-semibold text-white transition hover:bg-dia-green-dark disabled:bg-slate-300 md:flex-none">
               <Save size={16} />
               {saving ? "Opslaan..." : "Opslaan"}
             </button>

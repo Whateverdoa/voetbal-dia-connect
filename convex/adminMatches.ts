@@ -1,5 +1,5 @@
 import { query, mutation, type QueryCtx } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireAdminAccess } from "./adminAuth";
 import { generatePublicCode, MAX_CODE_GENERATION_ATTEMPTS } from "./helpers";
@@ -17,6 +17,7 @@ import { assertMatchAcceptsRosterAdd } from "./lib/lateMatchRoster";
 import { seasonKeyFromMs } from "./lib/season";
 import { isActiveSeasonMatch } from "./lib/season";
 import { hasScheduleOverlap } from "../src/lib/referee/eligibility";
+import { availabilityDateKey } from "../src/lib/referee/availabilityDates";
 import { internal } from "./_generated/api";
 
 type MatchStatus = "scheduled" | "lineup" | "live" | "halftime" | "finished";
@@ -303,6 +304,7 @@ export const updateMatch = mutation({
     isHome: v.optional(v.boolean()),
     scheduledAt: v.optional(v.number()),
     refereeId: v.optional(v.union(v.id("referees"), v.null())),
+    expectedRefereeScheduledAt: v.optional(v.union(v.number(), v.null())),
     coachId: v.optional(v.union(v.id("coaches"), v.null())),
     quarterCount: v.optional(v.number()),
     regulationDurationMinutes: v.optional(v.number()),
@@ -314,6 +316,10 @@ export const updateMatch = mutation({
     const match = await ctx.db.get(args.matchId);
     if (!match) {
       throw new Error("Wedstrijd niet gevonden");
+    }
+    if (args.refereeId && args.expectedRefereeScheduledAt !== undefined
+      && args.expectedRefereeScheduledAt !== (match.scheduledAt ?? null)) {
+      throw new ConvexError("De aftrap is inmiddels gewijzigd. Controleer de nieuwe wedstrijddag.");
     }
 
     if (match.status !== "scheduled") {
@@ -356,15 +362,25 @@ export const updateMatch = mutation({
 
     if (args.refereeId !== undefined) {
       if (args.refereeId !== null) {
-        const referee = await ctx.db.get(args.refereeId);
+        const refereeId = args.refereeId;
+        const referee = await ctx.db.get(refereeId);
         if (!referee || !referee.active) {
           throw new Error("Scheidsrechter niet gevonden of inactief");
         }
         const scheduledAt = args.scheduledAt ?? match.scheduledAt;
         if (scheduledAt !== undefined) {
+          if (refereeId !== match.refereeId && (match.status === "scheduled" || match.status === "lineup")) {
+            const date = availabilityDateKey(scheduledAt);
+            const declaration = await ctx.db.query("refereeAvailability")
+              .withIndex("by_refereeId_and_date", (index) => index.eq("refereeId", refereeId).eq("date", date))
+              .unique();
+            if (declaration?.status === "unavailable") {
+              throw new ConvexError("Deze scheidsrechter is verhinderd op de wedstrijddag. Kies iemand anders.");
+            }
+          }
           const mine = await ctx.db
             .query("matches")
-            .withIndex("by_refereeId", (q) => q.eq("refereeId", args.refereeId!))
+            .withIndex("by_refereeId", (q) => q.eq("refereeId", refereeId))
             .collect();
           const others = mine.filter((m) => m._id !== match._id);
           if (

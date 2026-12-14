@@ -13,7 +13,7 @@ const mockUseMutation = vi.mocked(useMutation);
 const mockUseQueries = vi.mocked(useQueries);
 
 const matchDayOne = new Date(2026, 2, 14, 10, 0).getTime();
-const matchDayTwo = new Date(2026, 2, 21, 11, 30).getTime();
+const matchDayTwo = new Date(2026, 2, 21, 11, 30, 37, 921).getTime();
 const sameWeekSunday = new Date(2026, 2, 15, 14, 0).getTime();
 
 const boardMatches = [
@@ -149,7 +149,13 @@ describe("AssignmentBoard", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseQueries.mockReturnValue({});
+    mockUseQueries.mockImplementation(({ availability }) => {
+      if (availability?.query !== refereeAvailabilityApi.adminMatch) return {};
+      const match = boardMatches.find(({ _id }) => _id === availability.args.matchId);
+      return match && "scheduledAt" in match
+        ? { availability: { date: availabilityDateKey(match.scheduledAt!), entries: [] } }
+        : {};
+    });
     vi.spyOn(Date, "now").mockReturnValue(matchDayOne);
 
     mockUseQuery.mockImplementation((...args) => {
@@ -284,11 +290,12 @@ describe("AssignmentBoard", () => {
 
     await waitFor(() => {
       expect(mockUpdateMatch).toHaveBeenCalledWith(
-        expect.objectContaining({
+        {
           matchId: "match-3",
           opponent: "Baronie JO12-2",
           refereeId: "ref-2",
-        })
+          expectedRefereeScheduledAt: matchDayTwo,
+        }
       );
     });
 
@@ -339,7 +346,47 @@ describe("AssignmentBoard", () => {
 
     fireEvent.change(dialog.getByLabelText("Datum/tijd"), { target: { value: "2026-03-16T10:00" } });
     expect(dialog.queryByText("Niet doorgegeven")).not.toBeInTheDocument();
-    expect(dialog.getByText("Sla de nieuwe datum op om de dagbeschikbaarheid te bekijken.")).toBeVisible();
+    expect(dialog.getByText(/Kies een nieuwe scheidsrechter om de beschikbaarheid/)).toBeVisible();
     expect(mockUpdateMatch).not.toHaveBeenCalled();
+  });
+
+  it("only sends a new assignment after checking the exact chosen referee and changed day", async () => {
+    const date = availabilityDateKey(matchDayOne);
+    const nextDate = "2026-03-16";
+    let response: { date: string; refereeId: string; status: string } | undefined;
+    mockUseQueries.mockImplementation(({ availability, candidate }) => {
+      if (availability?.query === refereeAvailabilityApi.adminMatch) {
+        return { availability: { date, entries: [{ refereeId: "ref-2", status: "unavailable" }] } };
+      }
+      if (candidate?.query === refereeAvailabilityApi.adminCandidateDay) return { candidate: response };
+      return {};
+    });
+    const view = render(<AssignmentBoard />);
+    fireEvent.click(screen.getByRole("button", { name: "Toewijzen JO11-1 vs SCO" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("button", { name: /Ref B.*Niet beschikbaar/ })).toBeDisabled();
+
+    fireEvent.change(dialog.getByLabelText("Datum/tijd"), { target: { value: `${nextDate}T10:00` } });
+    fireEvent.click(dialog.getByRole("button", { name: /Ref B/ }));
+    expect(mockUseQueries).toHaveBeenCalledWith({
+      candidate: { query: refereeAvailabilityApi.adminCandidateDay, args: { date: nextDate, refereeId: "ref-2" } },
+    });
+    const save = dialog.getByRole("button", { name: "Opslaan" });
+    expect(save).toBeDisabled();
+    response = { date: nextDate, refereeId: "ref-1", status: "available" };
+    view.rerender(<AssignmentBoard />);
+    expect(save).toBeDisabled();
+    response = { date: nextDate, refereeId: "ref-2", status: "unavailable" };
+    view.rerender(<AssignmentBoard />);
+    expect(dialog.getByText(/Deze scheidsrechter is verhinderd/)).toBeVisible();
+    expect(save).toBeDisabled();
+    expect(mockUpdateMatch).not.toHaveBeenCalled();
+    response = { date: nextDate, refereeId: "ref-2", status: "available" };
+    view.rerender(<AssignmentBoard />);
+    fireEvent.click(save);
+    await waitFor(() => expect(mockUpdateMatch).toHaveBeenCalledWith({
+      matchId: "match-1", refereeId: "ref-2", expectedRefereeScheduledAt: matchDayOne,
+      scheduledAt: Date.parse(`${nextDate}T10:00`),
+    }));
   });
 });

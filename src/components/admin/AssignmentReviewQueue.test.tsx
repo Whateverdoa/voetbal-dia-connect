@@ -77,12 +77,14 @@ describe("Te beoordelen", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Indelen" })[0]);
     expect(screen.getByText("Dagbeschikbaarheid laden…")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Bevestigen" })).toBeDisabled();
     expect(vi.mocked(useQueries)).toHaveBeenLastCalledWith({
       availability: { query: refereeAvailabilityApi.adminMatch, args: { matchId } },
     });
     availability = { date: savedDate, entries: [{ refereeId: candidateId, status: "available" }] };
     view.rerender(<AssignmentReviewQueue />);
     expect(screen.getByText("Dagbeschikbaarheid · Beschikbaar")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Bevestigen" })).toBeEnabled();
 
     rows = [{ ...row, status: "searching", candidate: undefined, revision: "pending-2" }];
     view.rerender(<AssignmentReviewQueue />);
@@ -97,14 +99,16 @@ describe("Te beoordelen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Indelen" }));
     expect(screen.getByText(/hoort bij een andere speeldag/)).toBeVisible();
     expect(screen.queryByText(/niet doorgegeven/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Bevestigen" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Bevestigen" })).toBeDisabled();
 
     availability = new Error("Unavailable");
     view.rerender(<AssignmentReviewQueue />);
     expect(screen.getByText(/kon niet worden opgehaald/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Bevestigen" })).toBeDisabled();
     availability = null;
     view.rerender(<AssignmentReviewQueue />);
     expect(screen.getByText(/kon niet worden gecontroleerd/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Bevestigen" })).toBeDisabled();
 
     availability = { date: savedDate, entries: [] };
     view.rerender(<AssignmentReviewQueue />);
@@ -137,6 +141,7 @@ describe("Te beoordelen", () => {
   });
 
   it("replays the exact confirmed decision when acknowledgment was lost and the row vanished", async () => {
+    availability = { date: savedDate, entries: [] };
     decide.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce({ deduped: true });
     const view = render(<AssignmentReviewQueue />);
     fireEvent.click(screen.getByRole("button", { name: "Indelen" }));

@@ -14,4 +14,6 @@ export const refereeAvailabilityApi = {
     { date: string; available: number; unavailable: number }[] | null>("refereeAvailability:adminDays"),
   adminMatch: makeFunctionReference<"query", { matchId: Id<"matches"> },
     { date: string; entries: { refereeId: Id<"referees">; status: RefereeAvailabilityStatus }[] } | null>("refereeAvailability:adminMatch"),
+  adminCandidateDay: makeFunctionReference<"query", { date: string; refereeId: Id<"referees"> },
+    { date: string; refereeId: Id<"referees">; status: RefereeAvailabilityChoice } | null>("refereeAvailability:adminCandidateDay"),
 };

@@ -57,7 +57,8 @@ export function AssignmentReviewQueue() {
     ? availability.entries.find(({ refereeId }) => refereeId === candidate?.refereeId)?.status ?? "unset"
     : undefined;
   const cannotAssign = status === "unavailable";
-  const canConfirm = isWebSocketConnected && !busy && (retry || (!stale && !cannotAssign));
+  const canConfirm = isWebSocketConnected && !busy
+    && (retry || (!stale && (!assigning || (status !== undefined && !cannotAssign))));
 
   function dayAvailabilityMessage() {
     if (!isWebSocketConnected) return "Dagbeschikbaarheid tijdelijk niet beschikbaar zonder verbinding.";
